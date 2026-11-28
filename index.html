@@ -250,6 +250,13 @@ body.adm .top{padding-bottom:0}
 
 .soporte{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;gap:8px;height:52px;padding:0 18px;border-radius:99px;background:#25D366;color:#06210f;font-weight:600;text-decoration:none;box-shadow:0 6px 20px rgb(0 0 0/.25)}
 .soporte[hidden]{display:none}
+
+.slot.alt{border-style:dashed;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;font-size:16px}
+.slot.alt small{font-size:11px;color:var(--mute)}
+.slot.alt[aria-pressed=true]{background:var(--cel2);border-color:var(--cel3);color:var(--ink);font-weight:500}
+.sug{margin-top:12px;background:var(--cel2);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.sug p{margin:0;font-size:15px}
+#sugiere{scroll-margin-bottom:130px}
 </style>
 </head>
 <body>
@@ -526,8 +533,9 @@ body.adm .top{padding-bottom:0}
       <div id="a-aj" hidden>
         <h2>Precios y servicios</h2>
         <p class="sub">Precio fijo: solo la primera columna. Rango: llena también "Hasta". Marca "Desde" para mostrar "desde $X". Con 0 se muestra "valor a consultar". Los reportes usan el precio mínimo, o el valor cobrado si lo editas en el calendario.</p>
-        <table class="tbl stack"><thead><tr><th>Servicio</th><th class="num">Minutos</th><th class="num">Precio (o desde) $</th><th class="num">Hasta $</th><th>"Desde"</th><th>Lo hace</th><th>Visible</th></tr></thead><tbody id="sBody"></tbody></table>
-        <div class="row" style="justify-content:flex-start"><button class="btn" id="sSave">Guardar precios</button></div>
+        <table class="tbl stack"><thead><tr><th>Servicio</th><th>Categoría</th><th class="num">Minutos</th><th class="num">Precio (o desde) $</th><th class="num">Hasta $</th><th>Lo hace</th><th>"Desde"</th><th>Visible</th></tr></thead><tbody id="sBody"></tbody></table>
+        <datalist id="catList"></datalist>
+        <div class="row" style="justify-content:flex-start"><button class="ghost" id="sAdd">+ Agregar servicio</button><button class="btn" id="sSave">Guardar precios</button></div>
         <div class="ok-msg" id="sOk"></div>
         <h2 style="margin-top:28px">Datos para transferencia</h2>
         <p class="sub">Se muestran a la clienta que elige pagar por transferencia y van en su correo de confirmación.</p>
@@ -576,7 +584,7 @@ body.adm .top{padding-bottom:0}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwv5esrdvFLJ0vJsLc7-HDGm3k0fMlHVWW1fVfArlJZXmiwbJdCeY3ui8U3cjVyazb6Pw/exec';     // URL del Apps Script (…/exec). Vacío = modo demostración.
 const PROS = ['Macarena Olivares', 'María Fernanda Trigo', 'Margarita Cortés'];   // Profesionales (igual que en Codigo.gs)
 const corto = p => p.split(' ').slice(0, p.startsWith('María') ? 2 : 1).join(' ');
-const PASO = 30;               // Cada cuántos minutos se ofrecen horas
+const PASO = 15;               // Cada cuántos minutos se ofrecen horas
 const DIAS_ADELANTE = 30;      // Hasta cuántos días se puede agendar
 const ANTICIPACION_MIN = 60;   // Minutos mínimos de anticipación
 const HORARIO = {1:[[600,840],[960,1200]],2:[[600,840],[960,1200]],3:[[600,840],[960,1200]],4:[[600,840],[960,1200]],5:[[600,840],[960,1200]],6:[[600,840]]};
@@ -693,7 +701,8 @@ async function call(action, data = {}, post = false) {
   if (!j.ok) throw new Error(j.error || 'Error');
   return j;
 }
-const libre = (res, fecha, a, b, pro) => !res.some(r => r.fecha === fecha && (!r.profesional || r.profesional === pro) && toMin(r.ini) < b && toMin(r.fin) > a);
+// La duración no bloquea: solo se bloquea la misma hora de inicio para la misma profesional
+const libre = (res, fecha, a, b, pro) => !res.some(r => r.fecha === fecha && (!r.profesional || r.profesional === pro) && toMin(r.ini) === a);
 // Profesionales que hacen todos los servicios elegidos
 const permitidas = ids => PROS.filter(p => ids.every(id => { const s = SERV.find(x => x.id === id); return !s || !(s.pros || []).length || s.pros.includes(p); }));
 function demoCrear(d, origen) {
@@ -771,7 +780,7 @@ const dias = () => { const out = [], d = new Date(); d.setHours(0,0,0,0); for (l
 function horasDe(fecha, t, ocup, web = true, cands = st.pro ? [st.pro] : permitidas([...st.sel])) {
   const d = parseYmd(fecha), bl = HORARIO[d.getDay()]; if (!bl || ocup.bloqueos.includes(fecha)) return [];
   const now = new Date(), hoy = ymd(now) === fecha, ya = now.getHours()*60 + now.getMinutes() + (web ? ANTICIPACION_MIN : 0), out = [];
-  for (const [a,b] of bl) for (let m = a; m + t <= b; m += PASO) { if (hoy && m < ya) continue; if (cands.some(p => libre(ocup.reservas, fecha, m, m+t, p))) out.push(m); }
+  for (const [a,b] of bl) for (let m = a; m < b; m += PASO) { if (hoy && m < ya) continue; if (cands.some(p => libre(ocup.reservas, fecha, m, m+t, p))) out.push(m); }
   return out;
 }
 function renderList() {
@@ -794,12 +803,21 @@ function renderDays() {
     return `<button class="day" data-f="${f}" aria-pressed="${f===st.fecha}" ${cerrado ? 'disabled' : ''}><small>${d.toLocaleDateString('es-CL',{weekday:'short'}).replace('.','')}</small><strong>${d.getDate()}</strong><small>${d.toLocaleDateString('es-CL',{month:'short'}).replace('.','')}</small></button>`; }).join('');
   $('#days').querySelector('[aria-pressed=true]')?.scrollIntoView({inline:'center',block:'nearest'});
 }
+// Otra profesional que puede atender a esa hora (cuando la elegida está ocupada)
+const otraLibre = (fecha, m, ocup, pro, ids) => permitidas(ids).find(p => p !== pro && libre(ocup.reservas, fecha, m, m, p));
 function renderSlots() {
   const box = $('#slots'); if (!st.fecha) { box.innerHTML = ''; return; }
-  const hs = horasDe(st.fecha, total(), st.ocup);
-  if (!hs.length) { box.innerHTML = `<div class="empty" style="margin-top:12px">No quedan horas para ${esc(dur(total()))} este día. Prueba otro día.</div>`; return; }
-  const g = (t, arr) => arr.length ? `<div class="period">${t}</div><div class="slots">${arr.map(m => `<button class="slot" data-m="${m}" aria-pressed="${st.hora===m}">${toHM(m)}</button>`).join('')}</div>` : '';
-  box.innerHTML = `<div class="period" style="color:var(--ink);font-weight:500">${esc(fLarga(st.fecha))}</div>` + g('Mañana', hs.filter(m => m < 900)) + g('Tarde', hs.filter(m => m >= 900));
+  const propias = horasDe(st.fecha, total(), st.ocup);
+  // Si eligió una profesional, también mostramos las horas en que está ocupada pero otra puede atender
+  const todas = st.pro ? horasDe(st.fecha, total(), st.ocup, true, permitidas([...st.sel])) : propias;
+  if (!todas.length) { box.innerHTML = `<div class="empty" style="margin-top:12px">No quedan horas este día. Prueba otro día.</div>`; return; }
+  const btn = m => propias.includes(m)
+    ? `<button class="slot" data-m="${m}" aria-pressed="${st.hora===m}">${toHM(m)}</button>`
+    : `<button class="slot alt" data-alt="${m}" title="Ocupada con ${esc(corto(st.pro))}">${toHM(m)}<small>otra prof.</small></button>`;
+  const g = (t, arr) => arr.length ? `<div class="period">${t}</div><div class="slots">${arr.map(btn).join('')}</div>` : '';
+  box.innerHTML = `<div class="period" style="color:var(--ink);font-weight:500">${esc(fLarga(st.fecha))}</div>`
+    + (st.pro && todas.length > propias.length ? `<p class="mini" style="margin:0 0 6px">Las horas marcadas "otra prof." están ocupadas con ${esc(corto(st.pro))}, pero otra profesional puede atenderte.</p>` : '')
+    + g('Mañana', todas.filter(m => m < 900)) + g('Tarde', todas.filter(m => m >= 900)) + '<div id="sugiere"></div>';
 }
 const sumHTML = (asig) => `<div><span>Servicio</span><span>${esc(nombres())}</span></div><div><span>Profesional</span><span>${esc(asig || st.pro || 'Sin preferencia')}</span></div><div><span>Día</span><span>${esc(fLarga(st.fecha))}</span></div>
   <div><span>Hora</span><span>${toHM(st.hora)} – ${toHM(st.hora+total())}</span></div><div><span>Duración aprox.</span><span>${dur(total())}</span></div>
@@ -978,8 +996,12 @@ function nPros() {
 async function nHoras() {
   const perm = nPros(), f = $('#nFecha').value, t = nTotal() || 30;
   try { ad.nOcup = await call('ocupado', {desde: f, hasta: f}); } catch(e) {}
-  const hs = f ? horasDe(f, t, ad.nOcup, false, $('#nPro').value ? [$('#nPro').value] : perm) : [];
-  $('#nHora').innerHTML = (hs.length ? hs.map(m => `<option value="${toHM(m)}">${toHM(m)}</option>`).join('') : '<option value="" disabled selected>Sin horas libres</option>') + '<option value="otra">Otra hora…</option>';
+  const pro = $('#nPro').value, ids = [...ad.nSel];
+  const hs = f ? horasDe(f, t, ad.nOcup, false, pro ? [pro] : perm) : [];
+  const todas = f && pro ? horasDe(f, t, ad.nOcup, false, perm) : hs;
+  $('#nHora').innerHTML = (todas.length ? todas.map(m => hs.includes(m) ? `<option value="${toHM(m)}">${toHM(m)}</option>`
+      : `<option value="alt|${toHM(m)}">${toHM(m)} — ocupada; libre con ${esc(corto(otraLibre(f, m, ad.nOcup, pro, ids) || ''))}</option>`).join('')
+    : '<option value="" disabled selected>Sin horas libres</option>') + '<option value="otra">Otra hora…</option>';
   $('#nOtraBox').hidden = $('#nHora').value !== 'otra';
   nResumen();
 }
@@ -1076,19 +1098,31 @@ function renderCli() {
 /* --- Ajustes --- */
 async function ajustes() {
   try { const c = await adm('admin_config'); SERV = c.servicios; TRANSF = c.transferencia; } catch(e) {}
-  $('#sBody').innerHTML = SERV.map((s,i) => `<tr data-i="${i}"><td data-l="Servicio"><input data-k="n" value="${esc(s.n)}" aria-label="Nombre"></td><td class="num" data-l="Minutos"><input data-k="min" type="number" min="15" step="15" value="${esc(s.min)}" style="max-width:110px" aria-label="Minutos"></td>
+  renderAj();
+  $('#kTr').value = TRANSF;
+  $('#plink').textContent = location.href.split('#')[0] + '#salon';
+}
+function renderAj() {
+  $('#catList').innerHTML = [...new Set(SERV.map(s => s.c).concat(['Cortes','Color','Tratamientos','Peinado y maquillaje','Depilación']))].map(c => `<option value="${esc(c)}">`).join('');
+  $('#sBody').innerHTML = SERV.map((s,i) => `<tr data-i="${i}"><td data-l="Servicio"><input data-k="n" value="${esc(s.n)}" placeholder="Nombre del servicio" aria-label="Nombre"></td>
+    <td data-l="Categoría"><input data-k="c" list="catList" value="${esc(s.c || '')}" style="max-width:190px" aria-label="Categoría"></td>
+    <td class="num" data-l="Minutos"><input data-k="min" type="number" min="15" step="15" value="${esc(s.min)}" style="max-width:110px" aria-label="Minutos"></td>
     <td class="num" data-l="Precio $"><input data-k="precio" type="number" min="0" step="500" value="${esc(+s.precio || 0)}" style="max-width:140px" aria-label="Precio"></td>
     <td class="num" data-l="Hasta $"><input data-k="max" type="number" min="0" step="500" value="${esc(+s.max || 0)}" style="max-width:140px" aria-label="Precio máximo"></td>
     <td data-l="Lo hace">${PROS.map(p => `<label style="display:flex;gap:6px;align-items:center;white-space:nowrap;font-size:13px"><input data-pro="${esc(p)}" type="checkbox" ${!(s.pros||[]).length || s.pros.includes(p) ? 'checked' : ''} style="width:20px;height:20px;min-height:0">${esc(corto(p))}</label>`).join('')}</td>
     <td data-l="Mostrar desde"><input data-k="desde" type="checkbox" ${s.desde ? 'checked' : ''} style="width:22px;height:22px;min-height:0" aria-label="Mostrar desde"></td><td data-l="Visible"><input data-k="activo" type="checkbox" ${s.activo !== false ? 'checked' : ''} style="width:22px;height:22px;min-height:0" aria-label="Visible"></td></tr>`).join('');
-  $('#kTr').value = TRANSF;
-  $('#plink').textContent = location.href.split('#')[0] + '#salon';
+}
+// Lee lo que hay escrito en la tabla (incluye cambios sin guardar)
+function leerTabla() {
+  return $$('#sBody tr').map(tr => { const s = SERV[+tr.dataset.i], v = k => tr.querySelector(`[data-k=${k}]`);
+    return {...s, n: v('n').value.trim(), c: v('c').value.trim() || s.c || 'Otros', min: Math.max(15, +v('min').value || s.min || 30), precio: Math.max(0, +v('precio').value || 0), max: Math.max(0, +v('max').value || 0), desde: v('desde').checked, activo: v('activo').checked,
+      pros: (ps => ps.length === PROS.length ? [] : ps)([...tr.querySelectorAll('[data-pro]')].filter(x => x.checked).map(x => x.dataset.pro))}; });
 }
 async function guardarServ() {
-  const rows = $$('#sBody tr').map(tr => { const s = SERV[+tr.dataset.i], v = k => tr.querySelector(`[data-k=${k}]`);
-    return {...s, n: v('n').value.trim() || s.n, min: Math.max(15, +v('min').value || s.min), precio: Math.max(0, +v('precio').value || 0), max: Math.max(0, +v('max').value || 0), desde: v('desde').checked, activo: v('activo').checked,
-      pros: (ps => ps.length === PROS.length ? [] : ps)([...tr.querySelectorAll('[data-pro]')].filter(x => x.checked).map(x => x.dataset.pro))}; });
-  try { await adm('guardar_servicios', {servicios: rows}); SERV = rows; renderList(); $('#sOk').textContent = 'Precios guardados. Ya se ven en la app.'; } catch(e) { $('#sOk').textContent = e.message; }
+  const rows = leerTabla().filter(s => s.n || !s.nuevo);
+  if (rows.some(s => !s.n)) { $('#sOk').textContent = 'Hay un servicio sin nombre.'; return; }
+  rows.forEach(s => delete s.nuevo);
+  try { await adm('guardar_servicios', {servicios: rows}); SERV = rows; renderAj(); renderList(); $('#sOk').textContent = 'Servicios y precios guardados. Ya se ven en la app.'; } catch(e) { $('#sOk').textContent = e.message; }
 }
 
 
@@ -1247,7 +1281,15 @@ $('#pros').addEventListener('click', e => { const c = e.target.closest('.chip');
   renderDays(); renderSlots(); renderBar(); });
 $('#days').addEventListener('click', e => { const b = e.target.closest('.day'); if (!b || b.disabled) return; st.fecha = b.dataset.f; st.hora = null;
   $$('#days .day').forEach(x => x.setAttribute('aria-pressed', x === b)); renderSlots(); renderBar(); });
-$('#slots').addEventListener('click', e => { const b = e.target.closest('.slot'); if (!b) return; st.hora = +b.dataset.m;
+$('#slots').addEventListener('click', e => {
+  const sw = e.target.closest('[data-cambiar]');
+  if (sw) { st.pro = sw.dataset.cambiar; st.hora = +sw.dataset.m; renderPros(); renderSlots(); renderBar(); return; }
+  const a = e.target.closest('.slot.alt');
+  if (a) { const m = +a.dataset.alt, otra = otraLibre(st.fecha, m, st.ocup, st.pro, [...st.sel]);
+    $$('#slots .slot').forEach(x => x.setAttribute('aria-pressed', x === a));
+    $('#sugiere').innerHTML = `<div class="sug"><p>A las <b>${toHM(m)}</b> ${esc(corto(st.pro))} ya tiene una clienta.<br><b>${esc(otra)}</b> tiene esa hora disponible.</p><button class="btn small" data-cambiar="${esc(otra)}" data-m="${m}">Agendar con ${esc(corto(otra))} a las ${toHM(m)}</button></div>`;
+    $('#sugiere').scrollIntoView({behavior: 'smooth', block: 'nearest'}); return; }
+  const b = e.target.closest('.slot'); if (!b) return; st.hora = +b.dataset.m; if ($('#sugiere')) $('#sugiere').innerHTML = '';
   $$('#slots .slot').forEach(x => x.setAttribute('aria-pressed', x === b)); renderBar(); });
 $('#next').addEventListener('click', () => { if (st.step === 1) paso2(); else if (st.step === 2) go(3); else if (st.step === 3) confirmar(); });
 $('#back').addEventListener('click', () => go(st.step - 1));
@@ -1298,7 +1340,11 @@ $('#nServ').addEventListener('click', e => { const b = e.target.closest('.chip')
   b.setAttribute('aria-pressed', ad.nSel.has(b.dataset.id)); nHoras(); });
 $('#nFecha').addEventListener('change', nHoras);
 $('#nPro').addEventListener('change', nHoras);
-$('#nHora').addEventListener('change', () => { $('#nOtraBox').hidden = $('#nHora').value !== 'otra'; nResumen(); });
+$('#nHora').addEventListener('change', async () => {
+  const v = $('#nHora').value;
+  if (v.startsWith('alt|')) { const hm = v.slice(4), antes = $('#nPro').value, otra = otraLibre($('#nFecha').value, toMin(hm), ad.nOcup, antes, [...ad.nSel]);
+    if (otra) { $('#nPro').value = otra; await nHoras(); $('#nHora').value = hm; $('#nOk').textContent = `${corto(antes)} ya tiene hora a las ${hm}; quedó con ${otra}.`; } }
+  $('#nOtraBox').hidden = $('#nHora').value !== 'otra'; nResumen(); });
 $('#nOtra').addEventListener('input', nResumen);
 $('#nNom').addEventListener('input', () => { const c = ad.cli.find(c => c.nombre === $('#nNom').value); if (c) { $('#nTel').value = c.telefono; if (c.email) $('#nMail').value = c.email; } });
 $('#fn').addEventListener('submit', nAgendar);
@@ -1306,6 +1352,8 @@ $('#rPer').addEventListener('click', e => { const b = e.target.closest('button')
 $('#cBus').addEventListener('input', renderCli);
 $('#cBody').addEventListener('click', e => { const b = e.target.closest('[data-cn]'); if (!b) return; abrirTab('nueva'); prepNueva({nombre: b.dataset.cn, tel: b.dataset.ct}); });
 $('#sSave').addEventListener('click', guardarServ);
+$('#sAdd').addEventListener('click', () => { SERV = leerTabla(); SERV.push({id: 's' + Date.now().toString(36), n: '', c: 'Cortes', min: 30, precio: 0, max: 0, desde: false, pros: [], activo: true, nuevo: true});
+  renderAj(); const last = $('#sBody tr:last-child [data-k=n]'); last.scrollIntoView({block: 'center'}); last.focus(); $('#sOk').textContent = 'Completa el nuevo servicio y toca "Guardar precios".'; });
 $('#kSave').addEventListener('click', async () => { try { await adm('guardar_config', {valores: {transferencia: $('#kTr').value.trim()}}); TRANSF = $('#kTr').value.trim(); $('#kOk').textContent = 'Datos guardados.'; } catch(e) { $('#kOk').textContent = e.message; } });
 $('#pCopy').addEventListener('click', e => copiar($('#plink').textContent, e.currentTarget));
 $('#aSalir').addEventListener('click', () => { ad.pin = ''; try { sessionStorage.removeItem('sdb_pin'); } catch(e) {} $('#apanel').hidden = true; $('#alogin').hidden = false; $('#pin').value = ''; $('#soporte').hidden = true; });
