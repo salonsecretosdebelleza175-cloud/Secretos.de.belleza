@@ -265,6 +265,12 @@ body.adm .top{padding-bottom:0}
 .sug{margin-top:12px;background:var(--cel2);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .sug p{margin:0;font-size:15px}
 #sugiere{scroll-margin-bottom:130px}
+.sfoto{display:flex;gap:10px;align-items:center}
+.sfoto img{width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none}
+.sfoto>span{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.sbtn{display:inline-flex;align-items:center;cursor:pointer;white-space:nowrap;font-weight:500}
+.sbtn:focus-within{outline:2px solid var(--cel3);outline-offset:2px}
+.lnk{border:0;background:none;padding:2px 0;color:var(--mute);text-decoration:underline;font-size:13px;white-space:nowrap}
 </style>
 <body>
 <div class="top">
@@ -544,7 +550,7 @@ body.adm .top{padding-bottom:0}
       <div id="a-aj" hidden>
         <h2>Precios y servicios</h2>
         <p class="sub">Precio fijo: solo la primera columna. Rango: llena también "Hasta". Marca "Desde" para mostrar "desde $X". Con 0 se muestra "valor a consultar". Los reportes usan el precio mínimo, o el valor cobrado si lo editas en el calendario.</p>
-        <table class="tbl stack"><thead><tr><th>Servicio</th><th>Categoría</th><th class="num">Minutos</th><th class="num">Precio (o desde) $</th><th class="num">Hasta $</th><th>Lo hace</th><th>"Desde"</th><th>Visible</th></tr></thead><tbody id="sBody"></tbody></table>
+        <table class="tbl stack"><thead><tr><th>Foto</th><th>Servicio</th><th>Categoría</th><th class="num">Minutos</th><th class="num">Precio (o desde) $</th><th class="num">Hasta $</th><th>Lo hace</th><th>"Desde"</th><th>Visible</th></tr></thead><tbody id="sBody"></tbody></table>
         <datalist id="catList"></datalist>
         <div class="row" style="justify-content:flex-start"><button class="ghost" id="sAdd">+ Agregar servicio</button><button class="btn" id="sSave">Guardar precios</button></div>
         <div class="ok-msg" id="sOk"></div>
@@ -768,7 +774,8 @@ function demo(action, d) {
     case 'desbloquear': db.b = db.b.filter(f => f !== d.fecha); save(); return {ok:true};
     case 'clientes': return {ok:true, clientes: demoClientes()};
     case 'admin_config': return {ok:true, servicios: db.s, transferencia: db.k.transferencia};
-    case 'guardar_servicios': db.s = d.servicios; save(); return {ok:true};
+    case 'guardar_servicios': db.s = d.servicios.map(x => ({...x, foto: (db.s.find(y => y.id === x.id) || {}).foto || ''})); save(); return {ok:true};
+    case 'foto_servicio': { const x = db.s.find(y => y.id === d.id); if (!x) return {ok:false, error:'Primero guarda el servicio con "Guardar precios" y después ponle la foto.'}; x.foto = d.quitar ? '' : d.foto; save(); return {ok:true, foto: x.foto}; }
     case 'guardar_config': Object.assign(db.k, d.valores); save(); return {ok:true};
     case 'admin_productos': return {ok:true, productos: db.p};
     case 'guardar_producto': { const x = d.producto; let p = db.p.find(q => q.id === x.id);
@@ -800,8 +807,9 @@ const esH = s => /var[oó]n|hombre|caballero/i.test(s.n);
 const paraGen = (s, g) => g === 'H' ? (esH(s) || UNISEX.includes(s.id) || s.gen === 'U') : !esH(s);
 const norm = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const siglas = n => n.split(' ').filter(w => w.length > 2).slice(0,2).map(w => w[0]).join('').toUpperCase();
+const fotoServ = s => s.foto || IMG[FOTO[s.id]] || '';
 function filaServ(s) {
-  const on = st.sel.has(s.id), img = IMG[FOTO[s.id]];
+  const on = st.sel.has(s.id), img = fotoServ(s);
   return `<button class="svc add" data-id="${esc(s.id)}" aria-pressed="${on}" aria-label="${on?'Quitar':'Agregar'} ${esc(s.n)}">${img ? `<img src="${img}" alt="" loading="lazy">` : `<span class="ph" aria-hidden="true">${esc(siglas(s.n))}</span>`}<span class="t"><b>${esc(s.n)}</b><span class="pr">${+s.precio ? fPrecio(s) : 'Valor a consultar'}</span><small>aprox. ${dur(s.min)}</small></span><span class="mk" aria-hidden="true">${on?'✓':'+'}</span></button>`;
 }
 function renderList() {
@@ -1128,7 +1136,8 @@ async function ajustes() {
 }
 function renderAj() {
   $('#catList').innerHTML = [...new Set(SERV.map(s => s.c).concat(['Cortes','Color','Tratamientos','Peinado y maquillaje','Depilación']))].map(c => `<option value="${esc(c)}">`).join('');
-  $('#sBody').innerHTML = SERV.map((s,i) => `<tr data-i="${i}"><td data-l="Servicio"><input data-k="n" value="${esc(s.n)}" placeholder="Nombre del servicio" aria-label="Nombre"></td>
+  $('#sBody').innerHTML = SERV.map((s,i) => `<tr data-i="${i}"><td data-l="Foto"><div class="sfoto">${fotoServ(s) ? `<img src="${esc(fotoServ(s))}" alt="">` : `<span class="ph sm">${esc(siglas(s.n || '?'))}</span>`}
+      <span><label class="ghost small sbtn">${fotoServ(s) ? 'Cambiar' : 'Poner foto'}<input type="file" accept="image/*" data-sfoto="${esc(s.id)}" hidden></label>${s.foto ? `<button class="lnk" type="button" data-squitar="${esc(s.id)}">${IMG[FOTO[s.id]] ? 'Volver a la original' : 'Quitar'}</button>` : ''}</span></div></td><td data-l="Servicio"><input data-k="n" value="${esc(s.n)}" placeholder="Nombre del servicio" aria-label="Nombre"></td>
     <td data-l="Categoría"><input data-k="c" list="catList" value="${esc(s.c || '')}" style="max-width:190px" aria-label="Categoría"></td>
     <td class="num" data-l="Minutos"><input data-k="min" type="number" min="15" step="15" value="${esc(s.min)}" style="max-width:110px" aria-label="Minutos"></td>
     <td class="num" data-l="Precio $"><input data-k="precio" type="number" min="0" step="500" value="${esc(+s.precio || 0)}" style="max-width:140px" aria-label="Precio"></td>
@@ -1378,6 +1387,15 @@ $('#rPer').addEventListener('click', e => { const b = e.target.closest('button')
 $('#cBus').addEventListener('input', renderCli);
 $('#cBody').addEventListener('click', e => { const b = e.target.closest('[data-cn]'); if (!b) return; abrirTab('nueva'); prepNueva({nombre: b.dataset.cn, tel: b.dataset.ct}); });
 $('#sSave').addEventListener('click', guardarServ);
+$('#sBody').addEventListener('change', async e => { const inp = e.target.closest('[data-sfoto]'); if (!inp || !inp.files[0]) return;
+  const id = inp.dataset.sfoto, s = SERV.find(x => x.id === id); if (!s) return;
+  if (s.nuevo) { $('#sOk').textContent = 'Primero toca "Guardar precios" y después ponle la foto.'; inp.value = ''; return; }
+  const cambios = leerTabla(); $('#sOk').textContent = 'Subiendo foto de ' + s.n + '…';
+  try { const r = await adm('foto_servicio', {id, foto: await achicar(inp.files[0])}); SERV = cambios; SERV.find(x => x.id === id).foto = r.foto; renderAj(); renderList();
+    $('#sOk').textContent = 'Foto de ' + s.n + ' lista. Ya se ve en la app.'; } catch(err) { $('#sOk').textContent = err.message; inp.value = ''; } });
+$('#sBody').addEventListener('click', async e => { const b = e.target.closest('[data-squitar]'); if (!b) return;
+  const id = b.dataset.squitar, cambios = leerTabla(); b.disabled = true;
+  try { await adm('foto_servicio', {id, quitar: true}); SERV = cambios; SERV.find(x => x.id === id).foto = ''; renderAj(); renderList(); $('#sOk').textContent = 'Listo, se quitó la foto.'; } catch(err) { $('#sOk').textContent = err.message; b.disabled = false; } });
 $('#sAdd').addEventListener('click', () => { SERV = leerTabla(); SERV.push({id: 's' + Date.now().toString(36), n: '', c: 'Cortes', min: 30, precio: 0, max: 0, desde: false, pros: [], activo: true, nuevo: true});
   renderAj(); const last = $('#sBody tr:last-child [data-k=n]'); last.scrollIntoView({block: 'center'}); last.focus(); $('#sOk').textContent = 'Completa el nuevo servicio y toca "Guardar precios".'; });
 $('#kSave').addEventListener('click', async () => { try { await adm('guardar_config', {valores: {transferencia: $('#kTr').value.trim()}}); TRANSF = $('#kTr').value.trim(); $('#kOk').textContent = 'Datos guardados.'; } catch(e) { $('#kOk').textContent = e.message; } });
