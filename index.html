@@ -279,6 +279,45 @@ body.adm .top{padding-bottom:0}
 .sfiltro select{flex:0 1 220px;min-height:46px;width:auto}
 @media(min-width:700px){#sBody .sfoto{flex-direction:column;align-items:center;gap:6px}#sBody .sfoto>span{align-items:center}#sBody .sbtn{min-height:32px;font-size:13px;padding:0 10px}#sBody [data-k=n]{min-width:180px}#sBody [data-k=c]{min-width:130px}#sBody [data-k=precio],#sBody [data-k=max]{min-width:84px}#sBody [data-k=min]{min-width:62px}}
 .calest{margin:-4px 0 8px;color:var(--mute)}
+/* ---- perfiles ---- */
+.perfiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:18px 0 8px}
+.perfil{display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 14px 18px;border:1px solid var(--line);border-radius:22px;background:var(--card);color:var(--ink);transition:border-color .15s,transform .15s}
+.perfil:hover{border-color:var(--cel3);transform:translateY(-2px)}
+.perfil b{font-weight:500;font-size:17px;line-height:1.25}
+.perfil small{color:var(--mute);font-size:13px}
+.perfil .av{width:84px;height:84px;font-size:30px}
+.av{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:var(--avc,#ccc);color:#111;font:400 17px Federo,serif;letter-spacing:.5px}
+#fa{max-width:380px;margin:18px auto 0}
+.faq{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:14px}
+.faq .av{width:72px;height:72px;font-size:26px}
+.faq b{font-weight:500;font-size:19px}
+@media(prefers-reduced-motion:reduce){.perfil{transition:none}.perfil:hover{transform:none}}
+/* ---- cabecera del panel y campanita ---- */
+.ahdr{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px}
+.yo{display:flex;align-items:center;gap:10px;border:0;background:none;color:var(--ink);padding:4px;text-align:left;border-radius:14px}
+.yo b{display:block;font-weight:500;font-size:16px;line-height:1.2}
+.yo small{color:var(--mute);font-size:12px;text-decoration:underline}
+.bell{position:relative;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center}
+.bell[aria-expanded=true]{border-color:var(--cel3);box-shadow:0 0 0 2px var(--cel3)}
+.bbadge{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#e5484d;color:#fff;font:600 12px/22px Jost,sans-serif;text-align:center}
+.bpanel{border:1px solid var(--line);border-radius:18px;background:var(--card);padding:6px 14px 14px;margin:0 0 16px}
+.bhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:10px}
+.bhead h3{font:400 20px Federo,serif;margin:6px 0}
+.rec{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.rec b{display:block;font-weight:500}
+.rec small{color:var(--mute);font-size:13px}
+.rec a{display:inline-flex;align-items:center;white-space:nowrap;text-decoration:none;color:var(--ink);flex:none}
+.rec.ok a{color:var(--mute)}
+.av1{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.av1 .ico{width:24px;text-align:center;flex:none}
+.av1 span{display:block}
+.av1 small{color:var(--mute);font-size:12px}
+.av1.nuevo>div>span{font-weight:600}
+.kclaves{display:grid;gap:10px;max-width:520px}
+.kclaves label{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center}
+.kclaves .av{grid-row:1/3;width:40px;height:40px;font-size:15px}
+.kclaves input{margin-top:4px}
+@media(max-width:520px){.rec{flex-direction:column;align-items:flex-start}}
 </style>
 <body>
 <div class="top">
@@ -434,17 +473,32 @@ body.adm .top{padding-bottom:0}
 
   <!-- ================= PANEL ================= -->
   <section id="v-admin" hidden>
-    <div id="alogin" style="max-width:420px;margin:0 auto">
-      <h2>Panel del salón</h2>
-      <p class="sub">Ingresa la clave del salón.</p>
-      <form id="fa" novalidate style="display:flex;gap:8px">
-        <input id="pin" type="password" aria-label="Clave" autocomplete="current-password">
-        <button class="btn" style="flex:none">Entrar</button>
+    <div id="alogin" style="max-width:640px;margin:0 auto;text-align:center">
+      <h2>¿Quién entra?</h2>
+      <p class="sub">Elige tu perfil.</p>
+      <div class="perfiles" id="perfiles"></div>
+      <form id="fa" novalidate hidden>
+        <div class="faq"><span class="av" id="faAv"></span><b id="faNom"></b></div>
+        <div style="display:flex;gap:8px">
+          <input id="pin" type="password" aria-label="Clave" placeholder="Clave" autocomplete="current-password">
+          <button class="btn" style="flex:none">Entrar</button>
+        </div>
+        <button type="button" class="lnk" id="faVolver" style="margin-top:10px">← Elegir otro perfil</button>
       </form>
       <div class="err" id="aerr"></div>
     </div>
 
     <div id="apanel" hidden>
+      <div class="ahdr">
+        <button class="yo" id="yo" aria-label="Cambiar perfil"><span class="av" id="yoAv"></span><span><b id="yoNom"></b><small>Cambiar perfil</small></span></button>
+        <button class="bell" id="campana" aria-label="Avisos y recordatorios" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="bbadge" id="bBadge" hidden></span></button>
+      </div>
+      <div class="bpanel" id="bPanel" hidden>
+        <div class="bhead"><h3>Recordatorios</h3><span class="mini" id="recDia"></span></div>
+        <div id="recList"></div>
+        <div class="bhead"><h3>Avisos</h3><button class="lnk" id="notifOn" hidden>Activar notificaciones</button></div>
+        <div id="avList"></div>
+      </div>
       <div class="atabs" role="tablist" id="atabs">
         <button data-a="agenda" aria-selected="true">Calendario</button>
         <button data-a="nueva" aria-selected="false">Agendar clienta</button>
@@ -573,6 +627,11 @@ body.adm .top{padding-bottom:0}
         <textarea id="kTr" style="min-height:150px" placeholder="Banco:&#10;Tipo de cuenta:&#10;Número:&#10;RUT:&#10;Nombre:&#10;Correo:"></textarea>
         <div class="row" style="justify-content:flex-start"><button class="btn" id="kSave">Guardar datos</button></div>
         <div class="ok-msg" id="kOk"></div>
+        <h2 style="margin-top:28px">Claves de las profesionales</h2>
+        <p class="sub">Cada una entra a su perfil con su clave y ve solo su agenda. Tu clave (Macarena) se cambia en el código.</p>
+        <div id="kClaves" class="kclaves"></div>
+        <div class="row" style="justify-content:flex-start"><button class="btn" id="kClSave">Guardar claves</button></div>
+        <div class="ok-msg" id="kClOk"></div>
         <h2 style="margin-top:28px">Soporte</h2>
         <p class="sub">¿Algo no funciona o quieres un cambio en la app? Escríbele a Matías por WhatsApp: +56 9 5195 4852.</p>
         <div class="row" style="justify-content:flex-start"><a class="btn" href="https://wa.me/56951954852?text=Hola%20Mat%C3%ADas%2C%20necesito%20ayuda%20con%20la%20app%20de%20Secretos%20de%20Belleza" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Escribir a soporte</a></div>
@@ -614,6 +673,8 @@ body.adm .top{padding-bottom:0}
 /* ============ CONFIGURACIÓN ============ */
 const API_URL = 'https://script.google.com/macros/s/AKfycbwv5esrdvFLJ0vJsLc7-HDGm3k0fMlHVWW1fVfArlJZXmiwbJdCeY3ui8U3cjVyazb6Pw/exec';     // URL del Apps Script (…/exec). Vacío = modo demostración.
 const PROS = ['Macarena Olivares', 'María Fernanda Trigo', 'Margarita Cortés'];   // Profesionales (igual que en Codigo.gs)
+const DUENA = 'Macarena Olivares';
+const PERMITIDO_PRO = ['login', 'admin_inicio', 'admin_rango', 'avisos', 'clientes', 'admin_reservar', 'admin_estado', 'admin_pago', 'admin_precio'];
 const corto = p => p.split(' ').slice(0, p.startsWith('María') ? 2 : 1).join(' ');
 const PASO = 15;               // Cada cuántos minutos se ofrecen horas
 const DIAS_ADELANTE = 30;      // Hasta cuántos días se puede agendar
@@ -748,8 +809,14 @@ function demoCrear(d, origen) {
   const r = {id: code(), creada: ymd(new Date()), fecha:d.fecha, ini:d.ini, fin:d.fin, servicios:d.servicios, ids:d.ids, minutos:String(b-a), nombre:d.nombre,
     telefono: normTel(d.telefono), email:d.email || '', nota:d.nota || '', estado:'confirmada', precio: String(ids.reduce((t,i) => t + (+(sv[i]||{}).precio || 0), 0)),
     pago: d.pago === 'pagado' ? 'pagado' : d.pago === 'transferencia' ? 'transferencia por confirmar' : 'en salón', origen, profesional: pro};
-  db.r.push(r); save(); return r;
+  db.r.push(r);
+  const cuando = fLarga(r.fecha) + ' a las ' + r.ini;
+  if (origen === 'web') demoAviso(db, 'reserva', pro, 'Nueva hora por la web: ' + r.nombre + ' · ' + cuando + ' · ' + r.servicios, r.id);
+  else if (d.quien && d.quien !== pro) demoAviso(db, 'reserva', pro, d.quien.split(' ')[0] + ' te agendó a ' + r.nombre + ' · ' + cuando + ' · ' + r.servicios, r.id);
+  save(); return r;
 }
+const ahoraTxt = () => { const n = new Date(), z = x => String(x).padStart(2, '0'); return ymd(n) + ' ' + z(n.getHours()) + ':' + z(n.getMinutes()) + ':' + z(n.getSeconds()); };
+function demoAviso(db, tipo, pro, texto, ref) { (db.a ||= []).push({fecha: ahoraTxt(), tipo, profesional: pro || '', texto, ref}); }
 function demoClientes() {
   const m = {};
   for (const r of [...load().r].sort((a,b) => (a.fecha+a.ini).localeCompare(b.fecha+b.ini))) {
@@ -774,21 +841,30 @@ function demo(action, d) {
         items: JSON.stringify(it.map(i => ({id: i.p.id, n: i.p.n, cant: i.cant, precio: i.p.precio}))), total: String(total), pago: d.pago === 'transferencia' ? 'transferencia por confirmar' : 'en salón', estado: 'pendiente', nota: d.nota || ''};
       db.o.push(o); save(); return {ok:true, id: o.id, total}; }
     case 'cancelar': case 'informar_pago': { const r = db.r.find(r => r.id === d.id && r.telefono === normTel(d.tel)); if (!r) throw new Error('No encontramos esa reserva');
-      if (action === 'cancelar') r.estado = 'cancelada'; else r.pago = 'transferencia informada'; save(); return {ok:true}; }
+      if (action === 'cancelar') { r.estado = 'cancelada'; demoAviso(db, 'cancelada', r.profesional, r.nombre + ' canceló su hora del ' + fLarga(r.fecha) + ' a las ' + r.ini, r.id); }
+      else { r.pago = 'transferencia informada'; demoAviso(db, 'pago', r.profesional, r.nombre + ' informó una transferencia de ' + pesos(r.precio), r.id); }
+      save(); return {ok:true}; }
   }
-  if (d.pin !== '1234') throw new Error('Clave incorrecta');
+  // Demo: todas las claves son 1234 (en la app real, Secretos2026)
+  const perfil = PROS.includes(d.perfil) ? d.perfil : DUENA, u = d.pin === (perfil === DUENA ? '1234' : (db.k['clave_' + perfil] || '1234')) ? {rol: perfil === DUENA ? 'admin' : 'pro', pro: perfil} : null;
+  if (!u) throw new Error('Clave incorrecta');
+  if (u.rol === 'pro' && !PERMITIDO_PRO.includes(action)) throw new Error('Esto solo lo puede hacer Macarena.');
+  if (u.rol === 'pro' && action === 'admin_reservar') d.profesional = u.pro;
+  if (u.rol === 'pro' && ['admin_estado','admin_pago','admin_precio'].includes(action) && find()?.profesional !== u.pro) throw new Error('Esa hora es de otra profesional.');
+  const mias = r => u.rol === 'admin' || r.profesional === u.pro, avs = () => (db.a || []).filter(a => u.rol === 'admin' || a.profesional === u.pro).slice(-60).reverse();
   switch (action) {
-    case 'login': return {ok:true};
-    case 'admin_inicio': return {ok:true, servicios: db.s, transferencia: db.k.transferencia, reservas: db.r.filter(r => r.fecha >= d.desde && r.fecha <= d.hasta), bloqueos: db.b};
-    case 'admin_rango': return {ok:true, reservas: db.r.filter(r => r.fecha >= d.desde && r.fecha <= d.hasta), bloqueos: db.b};
-    case 'admin_reservar': { const r = demoCrear(d, 'salón'); return {ok:true, id: r.id, profesional: r.profesional}; }
+    case 'login': return {ok:true, rol: u.rol, pro: u.pro};
+    case 'avisos': return {ok:true, avisos: avs()};
+    case 'admin_inicio': return {ok:true, rol: u.rol, pro: u.pro, servicios: db.s, transferencia: db.k.transferencia, reservas: db.r.filter(r => r.fecha >= d.desde && r.fecha <= d.hasta && mias(r)), bloqueos: db.b, avisos: avs()};
+    case 'admin_rango': return {ok:true, reservas: db.r.filter(r => r.fecha >= d.desde && r.fecha <= d.hasta && mias(r)), bloqueos: db.b};
+    case 'admin_reservar': { d.quien = u.pro; const r = demoCrear(d, 'salón'); return {ok:true, id: r.id, profesional: r.profesional}; }
     case 'admin_estado': find().estado = d.valor; save(); return {ok:true};
     case 'admin_pago': find().pago = d.valor; save(); return {ok:true};
     case 'admin_precio': find().precio = String(Math.max(0, Math.round(+d.valor || 0))); save(); return {ok:true};
     case 'bloquear': if (!db.b.includes(d.fecha)) db.b.push(d.fecha); save(); return {ok:true};
     case 'desbloquear': db.b = db.b.filter(f => f !== d.fecha); save(); return {ok:true};
     case 'clientes': return {ok:true, clientes: demoClientes()};
-    case 'admin_config': return {ok:true, servicios: db.s, transferencia: db.k.transferencia};
+    case 'admin_config': return {ok:true, servicios: db.s, transferencia: db.k.transferencia, claves: Object.fromEntries(PROS.filter(p => p !== DUENA).map(p => [p, db.k['clave_' + p] || '1234']))};
     case 'guardar_servicios': db.s = d.servicios.map(x => ({...x, foto: (db.s.find(y => y.id === x.id) || {}).foto || ''})); save(); return {ok:true};
     case 'foto_servicio': { const x = db.s.find(y => y.id === d.id); if (!x) return {ok:false, error:'Primero guarda el servicio con "Guardar precios" y después ponle la foto.'}; x.foto = d.quitar ? '' : d.foto; save(); return {ok:true, foto: x.foto}; }
     case 'guardar_config': Object.assign(db.k, d.valores); save(); return {ok:true};
@@ -946,8 +1022,79 @@ async function buscarMis() {
 
 /* ======================= PANEL ======================= */
 const ad = {pro: '', pin: '', mes: null, fecha: ymd(new Date()), data: {reservas:[], bloqueos:[]}, per: 'mes', cli: [], nSel: new Set(), nOcup: {reservas:[], bloqueos:[]}};
-try { ad.pin = sessionStorage.getItem('sdb_pin') || ''; } catch(e) {}
-const adm = (action, data = {}) => call(action, {pin: ad.pin, ...data}, true);
+Object.assign(ad, {perfil: '', rol: '', avisos: [], recData: []});
+try { ad.pin = sessionStorage.getItem('sdb_pin') || ''; ad.perfil = sessionStorage.getItem('sdb_perfil') || ''; } catch(e) {}
+if (!ad.perfil) ad.pin = '';
+const adm = (action, data = {}) => call(action, {pin: ad.pin, perfil: ad.perfil, ...data}, true);
+
+/* --- Perfiles --- */
+const COLOR_AV = ['#5fd9e0', '#f4a9c8', '#c7b5f5'];
+const avatar = p => `<span class="av" style="--avc:${COLOR_AV[PROS.indexOf(p)] || '#ccc'}" aria-hidden="true">${esc(siglas(p))}</span>`;
+function renderPerfiles() {
+  $('#perfiles').innerHTML = PROS.map(p => `<button class="perfil" data-perfil="${esc(p)}">${avatar(p)}<b>${esc(p)}</b><small>${p === DUENA ? 'Dueña · todo el panel' : 'Su agenda'}</small></button>`).join('');
+}
+function verPerfiles() {
+  $('#apanel').hidden = true; $('#alogin').hidden = false; $('#soporte').hidden = true; $('#bPanel').hidden = true;
+  $('#perfiles').hidden = false; $('#fa').hidden = true; $('#aerr').textContent = ''; renderPerfiles();
+}
+function salir() {
+  ad.pin = ''; ad.perfil = ''; ad.rol = ''; ad.avisos = []; ad.recData = []; ad.pro = ''; ad.cli = [];
+  try { sessionStorage.removeItem('sdb_pin'); sessionStorage.removeItem('sdb_perfil'); localStorage.removeItem(CACHE_AG); } catch(e) {}
+  verPerfiles();
+}
+function aplicarRol() {
+  const pro = ad.rol === 'pro';
+  for (const a of ['rep', 'tienda', 'aj']) $(`#atabs [data-a=${a}]`).hidden = pro;
+  $('#aPro').hidden = pro; $('#dBlock').hidden = pro;
+  if (pro) ad.pro = ad.perfil;
+  $('#yoAv').outerHTML = avatar(ad.perfil).replace('class="av"', 'class="av" id="yoAv"');
+  $('#yoNom').textContent = ad.perfil;
+}
+
+/* --- Campanita: avisos y recordatorios --- */
+const ICO = {reserva: '📅', cancelada: '✖', pago: '💸', pedido: '🛍'};
+const diaRec = () => { let f = addDays(ymd(new Date()), 1); for (let i = 0; i < 7 && !HORARIO[parseYmd(f).getDay()]; i++) f = addDays(f, 1); return f; };
+const recEnviados = () => { try { return JSON.parse(localStorage.getItem('sdb_rec') || '[]'); } catch(e) { return []; } };
+const vistoKey = () => 'sdb_visto_' + ad.perfil;
+const recordatorios = () => { const f = diaRec(); return ad.recData.filter(r => r.fecha === f && r.estado === 'confirmada' && (ad.rol !== 'pro' || r.profesional === ad.perfil)).sort((a,b) => a.ini.localeCompare(b.ini)); };
+const nuevosAvisos = () => { const v = store.get(vistoKey()) || ''; return ad.avisos.filter(a => a.fecha > v); };
+function waRec(r) {
+  const n = String(r.nombre).trim().split(' ')[0], cuando = parseYmd(r.fecha).getTime() === parseYmd(addDays(ymd(new Date()), 1)).getTime() ? 'mañana ' + fLarga(r.fecha).toLowerCase() : 'el ' + fLarga(r.fecha).toLowerCase();
+  return wa(r.telefono) + '?text=' + encodeURIComponent(`Hola ${n}! Te recordamos tu hora en Salón Secretos de Belleza ${cuando} a las ${r.ini} (${r.servicios}) con ${corto(r.profesional || DUENA)}. Estamos en Arturo Prat 175, Illapel. Si no puedes venir, avísanos por aquí. ¡Te esperamos!`);
+}
+function haceCuanto(f) {
+  const d = new Date(f.replace(' ', 'T')), m = Math.round((Date.now() - d) / 60000);
+  return isNaN(m) ? f : m < 1 ? 'recién' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : fCorta(f.slice(0, 10)) + ' ' + f.slice(11, 16);
+}
+function actualizarCampana() {
+  const env = recEnviados(), n = nuevosAvisos().length + recordatorios().filter(r => !env.includes(r.id)).length;
+  $('#bBadge').textContent = n > 9 ? '9+' : n; $('#bBadge').hidden = !n;
+  $('#campana').setAttribute('aria-label', n ? `Avisos y recordatorios: ${n} pendientes` : 'Avisos y recordatorios');
+}
+function renderCampana() {
+  const f = diaRec(), rs = recordatorios(), env = recEnviados(), v = store.get(vistoKey()) || '';
+  $('#recDia').textContent = cap(fLarga(f));
+  $('#recList').innerHTML = rs.length ? rs.map(r => { const ok = env.includes(r.id);
+    return `<div class="rec ${ok ? 'ok' : ''}"><div><b>${esc(r.ini)} · ${esc(r.nombre)}</b><small>${esc(r.servicios)}${ad.rol !== 'pro' ? ' · con ' + esc(corto(r.profesional || '')) : ''}</small></div><a class="ghost small" data-rec="${esc(r.id)}" href="${waRec(r)}" target="_blank" rel="noopener">${ok ? '✓ Enviado' : 'Recordar por WhatsApp'}</a></div>`; }).join('')
+    : `<p class="mini">No hay horas para ese día.</p>`;
+  $('#avList').innerHTML = ad.avisos.length ? ad.avisos.slice(0, 30).map(a => `<div class="av1 ${a.fecha > v ? 'nuevo' : ''}"><span class="ico" aria-hidden="true">${ICO[a.tipo] || '•'}</span><div><span>${esc(a.texto)}</span><small>${esc(haceCuanto(a.fecha))}</small></div></div>`).join('')
+    : '<p class="mini">Aquí aparecen las reservas nuevas de la web, cancelaciones, transferencias y pedidos.</p>';
+  $('#notifOn').hidden = !('Notification' in window) || Notification.permission !== 'default';
+}
+function notificar(lista) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  for (const a of lista.slice(0, 3)) { const op = {body: a.texto, icon: 'icons/icon-192.png', tag: a.ref || a.fecha};
+    (navigator.serviceWorker?.getRegistration?.() || Promise.resolve(null)).then(r => r ? r.showNotification('Secretos de Belleza', op) : new Notification('Secretos de Belleza', op)).catch(() => {}); }
+}
+async function revisarAvisos() {
+  if ($('#apanel').hidden || document.hidden || !ad.pin) return;
+  try { const x = await adm('avisos'), antes = ad.avisos[0]?.fecha || ''; ad.avisos = x.avisos;
+    const nuevos = antes ? ad.avisos.filter(a => a.fecha > antes) : [];
+    if (nuevos.length) { notificar(nuevos); if (nuevos.some(a => a.tipo === 'reserva' || a.tipo === 'cancelada')) cargarMes(); }
+    actualizarCampana(); if (!$('#bPanel').hidden) renderCampana(); } catch(e) {}
+}
+setInterval(revisarAvisos, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarAvisos(); });
 function abrirTab(a) {
   $$('#atabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.a === a));
   for (const k of ['agenda','nueva','rep','cli','tienda','aj']) $('#a-'+k).hidden = k !== a;
@@ -961,8 +1108,9 @@ function abrirTab(a) {
 // Caché del calendario en este equipo: se muestra al instante y se actualiza por detrás
 const CACHE_AG = 'sdb_agenda';
 const rangoMes = () => { const y = ad.mes.getFullYear(), m = ad.mes.getMonth(); return {desde: ymd(new Date(y, m, 1 - 7)), hasta: ymd(new Date(y, m + 1, 7))}; };
-function leerCache(r) { try { const c = JSON.parse(localStorage.getItem(CACHE_AG) || 'null'); return c && c.desde === r.desde && c.hasta === r.hasta ? c : null; } catch(e) { return null; } }
-function guardarCache(r, data) { try { localStorage.setItem(CACHE_AG, JSON.stringify({...r, reservas: data.reservas, bloqueos: data.bloqueos, servicios: SERV})); } catch(e) {} }
+function leerCache(r) { try { const c = JSON.parse(localStorage.getItem(CACHE_AG) || 'null'); return c && c.perfil === ad.perfil && c.desde === r.desde && c.hasta === r.hasta ? c : null; } catch(e) { return null; } }
+function guardarCache(r, data) { try { const v = JSON.parse(localStorage.getItem(CACHE_AG) || 'null') || {};
+  localStorage.setItem(CACHE_AG, JSON.stringify({...r, perfil: ad.perfil, rol: ad.rol, reservas: data.reservas, bloqueos: data.bloqueos, servicios: SERV, avisos: data.avisos || (v.perfil === ad.perfil ? v.avisos : []) || []})); } catch(e) {} }
 function estadoCal(t) { $('#calEstado').textContent = t; $('#calEstado').hidden = !t; }
 // Abre el panel con UNA sola llamada (valida clave + servicios + mes). Si la clave falla, lanza error.
 async function entrarPanel(desdeLogin) {
@@ -972,10 +1120,11 @@ async function entrarPanel(desdeLogin) {
     $$('#atabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.a === 'agenda'));
     for (const k of ['agenda','nueva','rep','cli','tienda','aj']) $('#a-'+k).hidden = k !== 'agenda';
     $('#mesT').textContent = cap(ad.mes.toLocaleDateString('es-CL', {month:'long', year:'numeric'})); };
-  if (c && !desdeLogin) { if (c.servicios?.length) SERV = c.servicios; ad.data = {reservas: c.reservas, bloqueos: c.bloqueos}; mostrar(); renderCal(); renderDia(); estadoCal('Actualizando…'); }
+  if (c && !desdeLogin && c.rol) { if (c.servicios?.length) SERV = c.servicios; ad.rol = c.rol; aplicarRol(); ad.data = {reservas: c.reservas, bloqueos: c.bloqueos}; ad.recData = c.reservas; ad.avisos = c.avisos || [];
+    mostrar(); renderCal(); renderDia(); actualizarCampana(); estadoCal('Actualizando…'); }
   const x = await adm('admin_inicio', r);
-  SERV = x.servicios; TRANSF = x.transferencia; ad.data = {reservas: x.reservas, bloqueos: x.bloqueos}; guardarCache(r, x);
-  mostrar(); renderCal(); renderDia(); estadoCal('');
+  SERV = x.servicios; TRANSF = x.transferencia; ad.rol = x.rol; aplicarRol(); ad.data = {reservas: x.reservas, bloqueos: x.bloqueos}; ad.recData = x.reservas; ad.avisos = x.avisos || []; guardarCache(r, x);
+  mostrar(); renderCal(); renderDia(); actualizarCampana(); estadoCal('');
 }
 
 /* --- Calendario --- */
@@ -985,7 +1134,7 @@ async function cargarMes() {
   $('#mesT').textContent = cap(ad.mes.toLocaleDateString('es-CL', {month:'long', year:'numeric'}));
   if (c) { ad.data = {reservas: c.reservas, bloqueos: c.bloqueos}; renderCal(); renderDia(); }
   estadoCal(c ? 'Actualizando…' : 'Cargando…');
-  try { const x = await adm('admin_rango', r); if (mes !== +ad.mes) return; ad.data = x; guardarCache(r, x); }
+  try { const x = await adm('admin_rango', r); if (r.desde <= diaRec() && diaRec() <= r.hasta) { ad.recData = x.reservas; actualizarCampana(); } if (mes !== +ad.mes) return; ad.data = x; guardarCache(r, x); }
   catch(e) { if (!c) $('#cal').innerHTML = `<div class="empty" style="grid-column:1/-1">${esc(e.message)}</div>`; estadoCal(c ? 'Sin conexión: mostrando lo último guardado.' : ''); return; }
   renderCal(); renderDia(); estadoCal('');
 }
@@ -1050,7 +1199,8 @@ async function prepNueva(preset = {}) {
 }
 const nTotal = () => [...ad.nSel].reduce((t,id) => t + (byId()[id]?.min || 0), 0);
 function nPros() {
-  const perm = permitidas([...ad.nSel]), cur = $('#nPro').value;
+  let perm = permitidas([...ad.nSel]); const cur = $('#nPro').value;
+  if (ad.rol === 'pro') { perm = perm.filter(p => p === ad.perfil); if (!perm.length) $('#nErr').textContent = 'Ese servicio no lo haces tú; pídele a Macarena que lo agende.'; else if (/no lo haces/.test($('#nErr').textContent)) $('#nErr').textContent = ''; }
   $('#nPro').innerHTML = (perm.length > 1 ? '<option value="">La que esté libre</option>' : '') + perm.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
   if (perm.includes(cur)) $('#nPro').value = cur;
   return perm;
@@ -1060,7 +1210,7 @@ async function nHoras() {
   try { ad.nOcup = await call('ocupado', {desde: f, hasta: f}); } catch(e) {}
   const pro = $('#nPro').value, ids = [...ad.nSel];
   const hs = f ? horasDe(f, t, ad.nOcup, false, pro ? [pro] : perm) : [];
-  const todas = f && pro ? horasDe(f, t, ad.nOcup, false, perm) : hs;
+  const todas = f && pro && ad.rol !== 'pro' ? horasDe(f, t, ad.nOcup, false, perm) : hs;
   $('#nHora').innerHTML = (todas.length ? todas.map(m => hs.includes(m) ? `<option value="${toHM(m)}">${toHM(m)}</option>`
       : `<option value="alt|${toHM(m)}">${toHM(m)} — ocupada; libre con ${esc(corto(otraLibre(f, m, ad.nOcup, pro, ids) || ''))}</option>`).join('')
     : '<option value="" disabled selected>Sin horas libres</option>') + '<option value="otra">Otra hora…</option>';
@@ -1159,7 +1309,8 @@ function renderCli() {
 
 /* --- Ajustes --- */
 async function ajustes() {
-  try { const c = await adm('admin_config'); SERV = c.servicios; TRANSF = c.transferencia; } catch(e) {}
+  try { const c = await adm('admin_config'); SERV = c.servicios; TRANSF = c.transferencia;
+    $('#kClaves').innerHTML = Object.entries(c.claves || {}).map(([p, v]) => `<label>${avatar(p)}<span>${esc(p)}</span><input data-clave="${esc(p)}" value="${esc(v)}" autocomplete="off" aria-label="Clave de ${esc(p)}"></label>`).join(''); } catch(e) {}
   renderAj();
   $('#kTr').value = TRANSF;
   $('#plink').textContent = location.href.split('#')[0] + '#salon';
@@ -1344,7 +1495,8 @@ function vista(v) {
   $('#soporte').hidden = v !== 'admin' || $('#apanel').hidden;
   $('#gopanelt').textContent = v === 'admin' ? 'Volver a la app' : 'Panel salón';
   $('#bar').hidden = v !== 'agendar' || st.step === 4;
-  if (v === 'admin' && ad.pin) entrarPanel().catch(e => { if (/clave/i.test(e.message)) { ad.pin = ''; $('#apanel').hidden = true; $('#alogin').hidden = false; $('#soporte').hidden = true; } else if (!$('#apanel').hidden) estadoCal('Sin conexión: mostrando lo último guardado.'); else $('#aerr').textContent = e.message; });
+  if (v === 'admin' && !ad.pin && $('#apanel').hidden) verPerfiles();
+  if (v === 'admin' && ad.pin) entrarPanel().catch(e => { if (/clave/i.test(e.message)) salir(); else if (!$('#apanel').hidden) estadoCal('Sin conexión: mostrando lo último guardado.'); else $('#aerr').textContent = e.message; });
 }
 
 /* ---------- Eventos clienta ---------- */
@@ -1386,9 +1538,20 @@ $('#mlist').addEventListener('click', async e => {
   b.disabled = true; try { await call('cancelar', {id: b.dataset.id, tel: $('#mtel').value}, true); buscarMis(); } catch(err) { $('#merr').textContent = err.message; } });
 
 /* ---------- Eventos panel ---------- */
+$('#perfiles').addEventListener('click', e => { const b = e.target.closest('[data-perfil]'); if (!b) return; ad.perfil = b.dataset.perfil;
+  $('#faAv').outerHTML = avatar(ad.perfil).replace('class="av"', 'class="av" id="faAv"'); $('#faNom').textContent = 'Hola, ' + corto(ad.perfil);
+  $('#perfiles').hidden = true; $('#fa').hidden = false; $('#aerr').textContent = ''; $('#pin').value = ''; $('#pin').focus(); });
+$('#faVolver').addEventListener('click', verPerfiles);
+$('#yo').addEventListener('click', salir);
+$('#campana').addEventListener('click', () => { const ab = $('#bPanel').hidden; $('#bPanel').hidden = !ab; $('#campana').setAttribute('aria-expanded', ab);
+  if (ab) { renderCampana(); if (ad.avisos[0]) store.set(vistoKey(), ad.avisos[0].fecha); actualizarCampana(); } });
+$('#recList').addEventListener('click', e => { const a = e.target.closest('[data-rec]'); if (!a) return;
+  const env = recEnviados(); if (!env.includes(a.dataset.rec)) env.push(a.dataset.rec); try { localStorage.setItem('sdb_rec', JSON.stringify(env.slice(-300))); } catch(x) {}
+  setTimeout(() => { renderCampana(); actualizarCampana(); }, 300); });
+$('#notifOn').addEventListener('click', async () => { try { await Notification.requestPermission(); } catch(e) {} renderCampana(); });
 $('#fa').addEventListener('submit', async e => { e.preventDefault(); ad.pin = $('#pin').value; $('#aerr').textContent = '';
   const btn = $('#fa button'); btn.disabled = true; $('#aerr').textContent = 'Entrando…';
-  try { await entrarPanel(true); try { sessionStorage.setItem('sdb_pin', ad.pin); } catch(x) {} $('#aerr').textContent = ''; } catch(err) { $('#aerr').textContent = err.message; } finally { btn.disabled = false; } });
+  try { await entrarPanel(true); try { sessionStorage.setItem('sdb_pin', ad.pin); sessionStorage.setItem('sdb_perfil', ad.perfil); } catch(x) {} $('#aerr').textContent = ''; } catch(err) { $('#aerr').textContent = err.message; } finally { btn.disabled = false; } });
 $('#atabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) abrirTab(b.dataset.a); });
 $('#mPrev').addEventListener('click', () => { ad.mes = new Date(ad.mes.getFullYear(), ad.mes.getMonth() - 1, 1); cargarMes(); });
 $('#mNext').addEventListener('click', () => { ad.mes = new Date(ad.mes.getFullYear(), ad.mes.getMonth() + 1, 1); cargarMes(); });
@@ -1439,13 +1602,17 @@ $('#sBody').addEventListener('change', async e => { const inp = e.target.closest
 $('#sBody').addEventListener('click', async e => { const b = e.target.closest('[data-squitar]'); if (!b) return;
   const id = b.dataset.squitar, cambios = leerTabla(); b.disabled = true;
   try { await adm('foto_servicio', {id, quitar: true}); SERV = cambios; SERV.find(x => x.id === id).foto = ''; renderAj(); renderList(); $('#sOk').textContent = 'Listo, se quitó la foto.'; } catch(err) { $('#sOk').textContent = err.message; b.disabled = false; } });
+$('#kClSave').addEventListener('click', async () => { const valores = {}; let mal = '';
+  $$('#kClaves [data-clave]').forEach(i => { const v = i.value.trim(); if (v.length < 4) mal = 'Cada clave debe tener al menos 4 caracteres.'; valores['clave_' + i.dataset.clave] = v; });
+  if (mal) { $('#kClOk').textContent = mal; return; }
+  try { await adm('guardar_config', {valores}); $('#kClOk').textContent = 'Claves guardadas.'; } catch(e) { $('#kClOk').textContent = e.message; } });
 $('#sBuscar').addEventListener('input', filtrarAj);
 $('#sCat').addEventListener('change', filtrarAj);
 $('#sAdd').addEventListener('click', () => { $('#sBuscar').value = ''; $('#sCat').value = ''; SERV = leerTabla(); SERV.push({id: 's' + Date.now().toString(36), n: '', c: 'Cortes', min: 30, precio: 0, max: 0, desde: false, pros: [], activo: true, nuevo: true});
   renderAj(); const last = $('#sBody tr:last-child [data-k=n]'); last.scrollIntoView({block: 'center'}); last.focus(); $('#sOk').textContent = 'Completa el nuevo servicio y toca "Guardar precios".'; });
 $('#kSave').addEventListener('click', async () => { try { await adm('guardar_config', {valores: {transferencia: $('#kTr').value.trim()}}); TRANSF = $('#kTr').value.trim(); $('#kOk').textContent = 'Datos guardados.'; } catch(e) { $('#kOk').textContent = e.message; } });
 $('#pCopy').addEventListener('click', e => copiar($('#plink').textContent, e.currentTarget));
-$('#aSalir').addEventListener('click', () => { ad.pin = ''; try { localStorage.removeItem(CACHE_AG); } catch(e) {} try { sessionStorage.removeItem('sdb_pin'); } catch(e) {} $('#apanel').hidden = true; $('#alogin').hidden = false; $('#pin').value = ''; $('#soporte').hidden = true; });
+$('#aSalir').addEventListener('click', salir);
 
 /* ---------- Instalar como app ---------- */
 let instEv = null;
