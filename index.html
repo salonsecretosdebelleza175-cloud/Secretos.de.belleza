@@ -63,7 +63,10 @@ h2{font-size:clamp(26px,3vw,34px);margin:0 0 4px}
 .gen{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:16px;background:var(--soft);border:1px solid var(--line);max-width:420px;margin:4px 0 12px}
 .gen button{border:0;background:transparent;border-radius:12px;min-height:46px;font:500 17px Jost,system-ui,sans-serif;color:var(--mute)}
 .gen button[aria-pressed=true]{background:var(--sel);color:var(--onsel)}
-.buscar{width:100%;max-width:420px;min-height:46px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:0 14px;font:16px Jost,system-ui,sans-serif;margin-bottom:10px}
+.busca{position:relative;display:block;width:100%;max-width:420px}
+.busca.cli{margin-bottom:10px}
+.busca .lupa{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
+.busca input{width:100%;min-height:46px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:0 14px 0 42px;font:16px Jost,system-ui,sans-serif;margin:0}
 .cats{position:sticky;top:0;z-index:3;background:var(--bg);margin:0 calc(-1*clamp(18px,4vw,40px)) 4px;padding:8px clamp(18px,4vw,40px)}
 #list{display:block;padding-bottom:20px}
 .grupo{scroll-margin-top:70px;margin-top:14px}
@@ -271,6 +274,10 @@ body.adm .top{padding-bottom:0}
 .sbtn{display:inline-flex;align-items:center;cursor:pointer;white-space:nowrap;font-weight:500}
 .sbtn:focus-within{outline:2px solid var(--cel3);outline-offset:2px}
 .lnk{border:0;background:none;padding:2px 0;color:var(--mute);text-decoration:underline;font-size:13px;white-space:nowrap}
+.sfiltro{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 12px}
+.sfiltro .busca{flex:1 1 240px}
+.sfiltro select{flex:0 1 220px;min-height:46px;width:auto}
+@media(min-width:700px){#sBody .sfoto{flex-direction:column;align-items:center;gap:6px}#sBody .sfoto>span{align-items:center}#sBody .sbtn{min-height:32px;font-size:13px;padding:0 10px}#sBody [data-k=n]{min-width:180px}#sBody [data-k=c]{min-width:130px}#sBody [data-k=precio],#sBody [data-k=max]{min-width:84px}#sBody [data-k=min]{min-width:62px}}
 </style>
 <body>
 <div class="top">
@@ -304,7 +311,7 @@ body.adm .top{padding-bottom:0}
       <div class="gen" id="gen" role="group" aria-label="Servicios para">
         <button data-g="M" aria-pressed="true">Mujer</button><button data-g="H" aria-pressed="false">Hombre</button>
       </div>
-      <input class="buscar" id="buscar" type="search" placeholder="Buscar servicio (ej: mechas, cejas)" autocomplete="off">
+      <label class="busca cli"><svg class="lupa" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="buscar" type="search" placeholder="Buscar servicio (ej: mechas, cejas)" autocomplete="off" aria-label="Buscar servicio"></label>
       <div class="chips cats" id="cats"></div>
       <div id="list"></div>
     </div>
@@ -550,6 +557,11 @@ body.adm .top{padding-bottom:0}
       <div id="a-aj" hidden>
         <h2>Precios y servicios</h2>
         <p class="sub">Precio fijo: solo la primera columna. Rango: llena también "Hasta". Marca "Desde" para mostrar "desde $X". Con 0 se muestra "valor a consultar". Los reportes usan el precio mínimo, o el valor cobrado si lo editas en el calendario.</p>
+        <div class="sfiltro">
+          <label class="busca"><svg class="lupa" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="sBuscar" type="search" placeholder="Buscar servicio" autocomplete="off" aria-label="Buscar servicio"></label>
+          <select id="sCat" aria-label="Filtrar"></select>
+          <span class="mini" id="sCuenta" aria-live="polite"></span>
+        </div>
         <table class="tbl stack"><thead><tr><th>Foto</th><th>Servicio</th><th>Categoría</th><th class="num">Minutos</th><th class="num">Precio (o desde) $</th><th class="num">Hasta $</th><th>Lo hace</th><th>"Desde"</th><th>Visible</th></tr></thead><tbody id="sBody"></tbody></table>
         <datalist id="catList"></datalist>
         <div class="row" style="justify-content:flex-start"><button class="ghost" id="sAdd">+ Agregar servicio</button><button class="btn" id="sSave">Guardar precios</button></div>
@@ -1144,6 +1156,18 @@ function renderAj() {
     <td class="num" data-l="Hasta $"><input data-k="max" type="number" min="0" step="500" value="${esc(+s.max || 0)}" style="max-width:140px" aria-label="Precio máximo"></td>
     <td data-l="Lo hace">${PROS.map(p => `<label style="display:flex;gap:6px;align-items:center;white-space:nowrap;font-size:13px"><input data-pro="${esc(p)}" type="checkbox" ${!(s.pros||[]).length || s.pros.includes(p) ? 'checked' : ''} style="width:20px;height:20px;min-height:0">${esc(corto(p))}</label>`).join('')}</td>
     <td data-l="Mostrar desde"><input data-k="desde" type="checkbox" ${s.desde ? 'checked' : ''} style="width:22px;height:22px;min-height:0" aria-label="Mostrar desde"></td><td data-l="Visible"><input data-k="activo" type="checkbox" ${s.activo !== false ? 'checked' : ''} style="width:22px;height:22px;min-height:0" aria-label="Visible"></td></tr>`).join('');
+  filtrarAj();
+}
+// Filtro de la tabla: solo oculta filas, así no se pierde lo escrito
+function filtrarAj() {
+  const sel = $('#sCat'), prev = sel.value, cats = [...new Set(leerTabla().map(s => s.c).filter(Boolean))];
+  sel.innerHTML = `<option value="">Todas las categorías</option>${cats.map(c => `<option value="c:${esc(c)}">${esc(c)}</option>`).join('')}<option value="sinfoto">Sin foto</option><option value="oculto">No visibles</option>`;
+  sel.value = [...sel.options].some(o => o.value === prev) ? prev : '';
+  const q = norm($('#sBuscar').value).trim(), f = sel.value, filas = $$('#sBody tr'); let n = 0;
+  filas.forEach(tr => { const s = SERV[+tr.dataset.i], v = k => tr.querySelector(`[data-k=${k}]`);
+    const ok = (!q || norm(v('n').value + ' ' + v('c').value).includes(q)) && (!f || (f === 'sinfoto' ? !fotoServ(s) : f === 'oculto' ? !v('activo').checked : v('c').value === f.slice(2)));
+    tr.hidden = !ok; if (ok) n++; });
+  $('#sCuenta').textContent = q || f ? `${n} de ${filas.length} servicios` : `${filas.length} servicios`;
 }
 // Lee lo que hay escrito en la tabla (incluye cambios sin guardar)
 function leerTabla() {
@@ -1396,7 +1420,9 @@ $('#sBody').addEventListener('change', async e => { const inp = e.target.closest
 $('#sBody').addEventListener('click', async e => { const b = e.target.closest('[data-squitar]'); if (!b) return;
   const id = b.dataset.squitar, cambios = leerTabla(); b.disabled = true;
   try { await adm('foto_servicio', {id, quitar: true}); SERV = cambios; SERV.find(x => x.id === id).foto = ''; renderAj(); renderList(); $('#sOk').textContent = 'Listo, se quitó la foto.'; } catch(err) { $('#sOk').textContent = err.message; b.disabled = false; } });
-$('#sAdd').addEventListener('click', () => { SERV = leerTabla(); SERV.push({id: 's' + Date.now().toString(36), n: '', c: 'Cortes', min: 30, precio: 0, max: 0, desde: false, pros: [], activo: true, nuevo: true});
+$('#sBuscar').addEventListener('input', filtrarAj);
+$('#sCat').addEventListener('change', filtrarAj);
+$('#sAdd').addEventListener('click', () => { $('#sBuscar').value = ''; $('#sCat').value = ''; SERV = leerTabla(); SERV.push({id: 's' + Date.now().toString(36), n: '', c: 'Cortes', min: 30, precio: 0, max: 0, desde: false, pros: [], activo: true, nuevo: true});
   renderAj(); const last = $('#sBody tr:last-child [data-k=n]'); last.scrollIntoView({block: 'center'}); last.focus(); $('#sOk').textContent = 'Completa el nuevo servicio y toca "Guardar precios".'; });
 $('#kSave').addEventListener('click', async () => { try { await adm('guardar_config', {valores: {transferencia: $('#kTr').value.trim()}}); TRANSF = $('#kTr').value.trim(); $('#kOk').textContent = 'Datos guardados.'; } catch(e) { $('#kOk').textContent = e.message; } });
 $('#pCopy').addEventListener('click', e => copiar($('#plink').textContent, e.currentTarget));
