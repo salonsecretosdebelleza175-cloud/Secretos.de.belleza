@@ -278,6 +278,7 @@ body.adm .top{padding-bottom:0}
 .sfiltro .busca{flex:1 1 240px}
 .sfiltro select{flex:0 1 220px;min-height:46px;width:auto}
 @media(min-width:700px){#sBody .sfoto{flex-direction:column;align-items:center;gap:6px}#sBody .sfoto>span{align-items:center}#sBody .sbtn{min-height:32px;font-size:13px;padding:0 10px}#sBody [data-k=n]{min-width:180px}#sBody [data-k=c]{min-width:130px}#sBody [data-k=precio],#sBody [data-k=max]{min-width:84px}#sBody [data-k=min]{min-width:62px}}
+.calest{margin:-4px 0 8px;color:var(--mute)}
 </style>
 <body>
 <div class="top">
@@ -458,6 +459,7 @@ body.adm .top{padding-bottom:0}
         <div class="split">
           <div>
             <div class="ahead"><h2 id="mesT"></h2><div class="nav"><button id="mPrev" aria-label="Mes anterior">‹</button><button id="mHoy" aria-label="Hoy" style="width:auto;padding:0 12px;font-size:14px">Hoy</button><button id="mNext" aria-label="Mes siguiente">›</button></div></div>
+            <p class="mini calest" id="calEstado" aria-live="polite" hidden></p>
             <div class="seg" id="aPro" style="margin-bottom:10px"></div>
             <div class="cal" id="cal"></div>
           </div>
@@ -777,6 +779,7 @@ function demo(action, d) {
   if (d.pin !== '1234') throw new Error('Clave incorrecta');
   switch (action) {
     case 'login': return {ok:true};
+    case 'admin_inicio': return {ok:true, servicios: db.s, transferencia: db.k.transferencia, reservas: db.r.filter(r => r.fecha >= d.desde && r.fecha <= d.hasta), bloqueos: db.b};
     case 'admin_rango': return {ok:true, reservas: db.r.filter(r => r.fecha >= d.desde && r.fecha <= d.hasta), bloqueos: db.b};
     case 'admin_reservar': { const r = demoCrear(d, 'salón'); return {ok:true, id: r.id, profesional: r.profesional}; }
     case 'admin_estado': find().estado = d.valor; save(); return {ok:true};
@@ -955,21 +958,36 @@ function abrirTab(a) {
   if (a === 'cli') clientas();
   if (a === 'aj') ajustes();
 }
-async function entrarPanel() {
-  $('#alogin').hidden = true; $('#apanel').hidden = false; $('#soporte').hidden = $('#v-admin').hidden;
+// Caché del calendario en este equipo: se muestra al instante y se actualiza por detrás
+const CACHE_AG = 'sdb_agenda';
+const rangoMes = () => { const y = ad.mes.getFullYear(), m = ad.mes.getMonth(); return {desde: ymd(new Date(y, m, 1 - 7)), hasta: ymd(new Date(y, m + 1, 7))}; };
+function leerCache(r) { try { const c = JSON.parse(localStorage.getItem(CACHE_AG) || 'null'); return c && c.desde === r.desde && c.hasta === r.hasta ? c : null; } catch(e) { return null; } }
+function guardarCache(r, data) { try { localStorage.setItem(CACHE_AG, JSON.stringify({...r, reservas: data.reservas, bloqueos: data.bloqueos, servicios: SERV})); } catch(e) {} }
+function estadoCal(t) { $('#calEstado').textContent = t; $('#calEstado').hidden = !t; }
+// Abre el panel con UNA sola llamada (valida clave + servicios + mes). Si la clave falla, lanza error.
+async function entrarPanel(desdeLogin) {
   const d = new Date(); ad.mes = new Date(d.getFullYear(), d.getMonth(), 1);
-  try { const c = await adm('admin_config'); SERV = c.servicios; TRANSF = c.transferencia; } catch(e) {}
-  abrirTab('agenda');
+  const r = rangoMes(), c = leerCache(r);
+  const mostrar = () => { $('#alogin').hidden = true; $('#apanel').hidden = false; $('#soporte').hidden = $('#v-admin').hidden;
+    $$('#atabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.a === 'agenda'));
+    for (const k of ['agenda','nueva','rep','cli','tienda','aj']) $('#a-'+k).hidden = k !== 'agenda';
+    $('#mesT').textContent = cap(ad.mes.toLocaleDateString('es-CL', {month:'long', year:'numeric'})); };
+  if (c && !desdeLogin) { if (c.servicios?.length) SERV = c.servicios; ad.data = {reservas: c.reservas, bloqueos: c.bloqueos}; mostrar(); renderCal(); renderDia(); estadoCal('Actualizando…'); }
+  const x = await adm('admin_inicio', r);
+  SERV = x.servicios; TRANSF = x.transferencia; ad.data = {reservas: x.reservas, bloqueos: x.bloqueos}; guardarCache(r, x);
+  mostrar(); renderCal(); renderDia(); estadoCal('');
 }
 
 /* --- Calendario --- */
 const minutosDia = f => (HORARIO[parseYmd(f).getDay()] || []).reduce((t,[a,b]) => t + b - a, 0) * (ad.pro ? 1 : PROS.length);
 async function cargarMes() {
-  const y = ad.mes.getFullYear(), m = ad.mes.getMonth();
-  const desde = ymd(new Date(y, m, 1 - 7)), hasta = ymd(new Date(y, m + 1, 7));
+  const r = rangoMes(), c = leerCache(r), mes = +ad.mes;
   $('#mesT').textContent = cap(ad.mes.toLocaleDateString('es-CL', {month:'long', year:'numeric'}));
-  try { ad.data = await adm('admin_rango', {desde, hasta}); } catch(e) { $('#cal').innerHTML = `<div class="empty" style="grid-column:1/-1">${esc(e.message)}</div>`; return; }
-  renderCal(); renderDia();
+  if (c) { ad.data = {reservas: c.reservas, bloqueos: c.bloqueos}; renderCal(); renderDia(); }
+  estadoCal(c ? 'Actualizando…' : 'Cargando…');
+  try { const x = await adm('admin_rango', r); if (mes !== +ad.mes) return; ad.data = x; guardarCache(r, x); }
+  catch(e) { if (!c) $('#cal').innerHTML = `<div class="empty" style="grid-column:1/-1">${esc(e.message)}</div>`; estadoCal(c ? 'Sin conexión: mostrando lo último guardado.' : ''); return; }
+  renderCal(); renderDia(); estadoCal('');
 }
 const delPro = r => !ad.pro || r.profesional === ad.pro;
 function renderCal() {
@@ -1326,7 +1344,7 @@ function vista(v) {
   $('#soporte').hidden = v !== 'admin' || $('#apanel').hidden;
   $('#gopanelt').textContent = v === 'admin' ? 'Volver a la app' : 'Panel salón';
   $('#bar').hidden = v !== 'agendar' || st.step === 4;
-  if (v === 'admin' && ad.pin) adm('login').then(entrarPanel).catch(() => { ad.pin = ''; });
+  if (v === 'admin' && ad.pin) entrarPanel().catch(e => { if (/clave/i.test(e.message)) { ad.pin = ''; $('#apanel').hidden = true; $('#alogin').hidden = false; $('#soporte').hidden = true; } else if (!$('#apanel').hidden) estadoCal('Sin conexión: mostrando lo último guardado.'); else $('#aerr').textContent = e.message; });
 }
 
 /* ---------- Eventos clienta ---------- */
@@ -1369,7 +1387,8 @@ $('#mlist').addEventListener('click', async e => {
 
 /* ---------- Eventos panel ---------- */
 $('#fa').addEventListener('submit', async e => { e.preventDefault(); ad.pin = $('#pin').value; $('#aerr').textContent = '';
-  try { await adm('login'); try { sessionStorage.setItem('sdb_pin', ad.pin); } catch(x) {} entrarPanel(); } catch(err) { $('#aerr').textContent = err.message; } });
+  const btn = $('#fa button'); btn.disabled = true; $('#aerr').textContent = 'Entrando…';
+  try { await entrarPanel(true); try { sessionStorage.setItem('sdb_pin', ad.pin); } catch(x) {} $('#aerr').textContent = ''; } catch(err) { $('#aerr').textContent = err.message; } finally { btn.disabled = false; } });
 $('#atabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) abrirTab(b.dataset.a); });
 $('#mPrev').addEventListener('click', () => { ad.mes = new Date(ad.mes.getFullYear(), ad.mes.getMonth() - 1, 1); cargarMes(); });
 $('#mNext').addEventListener('click', () => { ad.mes = new Date(ad.mes.getFullYear(), ad.mes.getMonth() + 1, 1); cargarMes(); });
@@ -1426,7 +1445,7 @@ $('#sAdd').addEventListener('click', () => { $('#sBuscar').value = ''; $('#sCat'
   renderAj(); const last = $('#sBody tr:last-child [data-k=n]'); last.scrollIntoView({block: 'center'}); last.focus(); $('#sOk').textContent = 'Completa el nuevo servicio y toca "Guardar precios".'; });
 $('#kSave').addEventListener('click', async () => { try { await adm('guardar_config', {valores: {transferencia: $('#kTr').value.trim()}}); TRANSF = $('#kTr').value.trim(); $('#kOk').textContent = 'Datos guardados.'; } catch(e) { $('#kOk').textContent = e.message; } });
 $('#pCopy').addEventListener('click', e => copiar($('#plink').textContent, e.currentTarget));
-$('#aSalir').addEventListener('click', () => { ad.pin = ''; try { sessionStorage.removeItem('sdb_pin'); } catch(e) {} $('#apanel').hidden = true; $('#alogin').hidden = false; $('#pin').value = ''; $('#soporte').hidden = true; });
+$('#aSalir').addEventListener('click', () => { ad.pin = ''; try { localStorage.removeItem(CACHE_AG); } catch(e) {} try { sessionStorage.removeItem('sdb_pin'); } catch(e) {} $('#apanel').hidden = true; $('#alogin').hidden = false; $('#pin').value = ''; $('#soporte').hidden = true; });
 
 /* ---------- Instalar como app ---------- */
 let instEv = null;
