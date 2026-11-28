@@ -60,19 +60,26 @@ h2{font-size:clamp(26px,3vw,34px);margin:0 0 4px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px;scrollbar-width:none}
 .chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 16px;min-height:40px;font-size:15px}
 .chip[aria-pressed=true]{background:var(--sel);color:var(--onsel);border-color:var(--sel);font-weight:500}
-#list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-@media(min-width:640px){#list{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
-@media(min-width:900px){#list{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.svc{display:block;width:100%;position:relative;border:1px solid var(--line);border-radius:18px;background:var(--card);padding:0;text-align:left;overflow:hidden;transition:border-color .15s,box-shadow .15s,transform .15s}
-.svc:hover{transform:translateY(-2px)}
-.svc img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
-.svc .t{display:block;padding:10px 12px 12px}
-.svc b{font-weight:500;font-size:16px;display:block;line-height:1.25}
-.svc small{color:var(--mute);font-size:13px;white-space:nowrap}
-.svc .mk{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;background:rgb(255 255 255/.92);color:#111;display:grid;place-items:center;font-size:22px;line-height:1;box-shadow:0 1px 4px rgb(0 0 0/.2)}
+.gen{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:16px;background:var(--soft);border:1px solid var(--line);max-width:420px;margin:4px 0 12px}
+.gen button{border:0;background:transparent;border-radius:12px;min-height:46px;font:500 17px Jost,system-ui,sans-serif;color:var(--mute)}
+.gen button[aria-pressed=true]{background:var(--sel);color:var(--onsel)}
+.buscar{width:100%;max-width:420px;min-height:46px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:0 14px;font:16px Jost,system-ui,sans-serif;margin-bottom:10px}
+.cats{position:sticky;top:0;z-index:3;background:var(--bg);margin:0 calc(-1*clamp(18px,4vw,40px)) 4px;padding:8px clamp(18px,4vw,40px)}
+#list{display:block;padding-bottom:20px}
+.grupo{scroll-margin-top:70px;margin-top:14px}
+.grupo h3{font:400 24px Federo,serif;margin:10px 0 8px;display:flex;align-items:baseline;gap:8px}
+.grupo h3 span{font:500 13px Jost,sans-serif;color:var(--mute)}
+@media(min-width:760px){.grupo{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.grupo h3{grid-column:1/-1}}
+.svc{display:flex;align-items:center;gap:12px;width:100%;border:1px solid var(--line);border-radius:16px;background:var(--card);padding:8px 10px 8px 8px;margin-bottom:8px;text-align:left;color:inherit;transition:border-color .15s,box-shadow .15s}
+.svc img,.svc .ph{flex:none;width:60px;height:60px;border-radius:12px;object-fit:cover;display:block}
+.svc .t{flex:1;display:block}
+.svc b{font-weight:500;font-size:16px;display:block;line-height:1.25;margin-bottom:2px}
+.svc small{display:inline-block;color:var(--mute);font-size:13px;white-space:nowrap}
+.svc .pr{display:inline-block;font-weight:600;font-size:14px;margin-right:8px;white-space:nowrap}
+.svc .mk{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:20px;line-height:1}
 .svc[aria-pressed=true]{border-color:var(--cel3);box-shadow:0 0 0 2px var(--cel3)}
-.svc[aria-pressed=true] .mk{background:var(--cel3);color:var(--onsel);font-size:18px}
-@media(prefers-reduced-motion:reduce){.svc{transition:none}.svc:hover{transform:none}}
+.svc[aria-pressed=true] .mk{background:var(--cel3);color:var(--onsel);border-color:var(--cel3);font-size:17px}
+@media(prefers-reduced-motion:reduce){.svc{transition:none}}
 .days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;scrollbar-width:thin}
 .day{scroll-snap-align:start;flex:none;width:64px;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:8px 0;text-align:center;min-height:78px}
 .day small{display:block;font-size:13px;color:var(--mute);text-transform:capitalize}
@@ -122,6 +129,7 @@ footer{text-align:center;font-size:13px;color:var(--mute);margin-top:28px}
 footer button{background:none;border:0;color:var(--mute);text-decoration:underline;min-height:44px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 [hidden]{display:none!important}
+
 
 /* ---- barra superior ---- */
 .topbar{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;z-index:5}
@@ -213,7 +221,7 @@ body.adm .badge{width:110px;box-shadow:0 0 0 4px var(--cel),0 6px 18px rgb(0 0 0
 body.adm .top{padding-bottom:0}
 .hb{grid-template-columns:minmax(0,11em) minmax(0,1fr) auto}
 @media(max-width:600px){.stack td.num{text-align:start}.stack td.num::before{text-align:start}}
-.svc .ph{display:grid;place-items:center;width:100%;aspect-ratio:1;background:radial-gradient(circle at 50% 50%,var(--cel) 0 30%,var(--cel2) 31%);font-family:Federo,serif;font-size:clamp(28px,6vw,40px);color:#111;line-height:1}
+.svc .ph{display:grid;place-items:center;background:radial-gradient(circle at 50% 50%,var(--cel) 0 30%,var(--cel2) 31%);font-family:Federo,serif;font-size:20px;color:#111;line-height:1}
 :root[data-theme=dark] .svc .ph{background:radial-gradient(circle at 50% 50%,#5fd9e0 0 30%,#132b2d 31%)}
 
 .pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -258,7 +266,6 @@ body.adm .top{padding-bottom:0}
 .sug p{margin:0;font-size:15px}
 #sugiere{scroll-margin-bottom:130px}
 </style>
-</head>
 <body>
 <div class="top">
   <div class="topbar">
@@ -288,7 +295,11 @@ body.adm .top{padding-bottom:0}
     <div id="s1">
       <h2>¿Qué te hacemos?</h2>
       <p class="sub">Puedes elegir más de un servicio, por ejemplo corte y brushing.</p>
-      <div class="chips" id="cats"></div>
+      <div class="gen" id="gen" role="group" aria-label="Servicios para">
+        <button data-g="M" aria-pressed="true">Mujer</button><button data-g="H" aria-pressed="false">Hombre</button>
+      </div>
+      <input class="buscar" id="buscar" type="search" placeholder="Buscar servicio (ej: mechas, cejas)" autocomplete="off">
+      <div class="chips cats" id="cats"></div>
       <div id="list"></div>
     </div>
 
@@ -772,7 +783,7 @@ function demo(action, d) {
 }
 
 /* ======================= CLIENTA ======================= */
-const st = {step:1, pro:'', sel:new Set(), cat:'Todos', fecha:null, hora:null, ocup:{reservas:[],bloqueos:[]}, ultima:null};
+const st = {step:1, pro:'', sel:new Set(), gen:'M', q:'', fecha:null, hora:null, ocup:{reservas:[],bloqueos:[]}, ultima:null};
 const total = () => [...st.sel].reduce((a,id) => a + (byId()[id]?.min || 0), 0);
 const totalPrecio = () => [...st.sel].reduce((a,id) => a + (+byId()[id]?.precio || 0), 0);
 const nombres = () => [...st.sel].map(id => byId()[id].n).join(', ');
@@ -783,12 +794,25 @@ function horasDe(fecha, t, ocup, web = true, cands = st.pro ? [st.pro] : permiti
   for (const [a,b] of bl) for (let m = a; m < b; m += PASO) { if (hoy && m < ya) continue; if (cands.some(p => libre(ocup.reservas, fecha, m, m+t, p))) out.push(m); }
   return out;
 }
+// Hombre: servicios con "varón/hombre" en el nombre + algunos que también hacen a hombres
+const UNISEX = ['color', 'bano', 'masajes', 'dep_cejas', 'botox', 'alisado'];
+const esH = s => /var[oó]n|hombre|caballero/i.test(s.n);
+const paraGen = (s, g) => g === 'H' ? (esH(s) || UNISEX.includes(s.id) || s.gen === 'U') : !esH(s);
+const norm = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const siglas = n => n.split(' ').filter(w => w.length > 2).slice(0,2).map(w => w[0]).join('').toUpperCase();
+function filaServ(s) {
+  const on = st.sel.has(s.id), img = IMG[FOTO[s.id]];
+  return `<button class="svc add" data-id="${esc(s.id)}" aria-pressed="${on}" aria-label="${on?'Quitar':'Agregar'} ${esc(s.n)}">${img ? `<img src="${img}" alt="" loading="lazy">` : `<span class="ph" aria-hidden="true">${esc(siglas(s.n))}</span>`}<span class="t"><b>${esc(s.n)}</b><span class="pr">${+s.precio ? fPrecio(s) : 'Valor a consultar'}</span><small>aprox. ${dur(s.min)}</small></span><span class="mk" aria-hidden="true">${on?'✓':'+'}</span></button>`;
+}
 function renderList() {
-  const vis = SERV.filter(s => s.activo !== false);
-  const cats = ['Todos', ...new Set(vis.map(s => s.c))];
-  $('#cats').innerHTML = cats.map(c => `<button class="chip" aria-pressed="${c===st.cat}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
-  $('#list').innerHTML = vis.filter(s => st.cat === 'Todos' || s.c === st.cat).map(s => { const on = st.sel.has(s.id);
-    return `<button class="svc add" data-id="${esc(s.id)}" aria-pressed="${on}" aria-label="${on?'Quitar':'Agregar'} ${esc(s.n)}">${IMG[FOTO[s.id]] ? `<img src="${IMG[FOTO[s.id]]}" alt="" loading="lazy">` : `<span class="ph" aria-hidden="true">${esc(s.n.split(' ').filter(w => w.length > 2).slice(0,2).map(w => w[0]).join('').toUpperCase())}</span>`}<span class="mk">${on?'✓':'+'}</span><span class="t"><b>${esc(s.n)}</b><small>${+s.precio ? `<span class="price">${fPrecio(s)}</span>` : 'Valor a consultar'}<br>aprox. ${dur(s.min)}</small></span></button>`; }).join('');
+  const vis = SERV.filter(s => s.activo !== false), q = norm(st.q).trim();
+  $$('#gen button').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === st.gen));
+  $('#gen').hidden = !!q;
+  const lista = q ? vis.filter(s => norm(s.n + ' ' + s.c).includes(q)) : vis.filter(s => paraGen(s, st.gen));
+  const cats = [...new Set(lista.map(s => s.c))];
+  $('#cats').innerHTML = q ? '' : cats.map(c => `<button class="chip" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  $('#list').innerHTML = !lista.length ? `<p class="mini">No encontramos "${esc(st.q)}". Prueba con otra palabra o escríbenos por Instagram.</p>` :
+    cats.map((c, i) => `<section class="grupo" id="cat-${i}" data-c="${esc(c)}"><h3>${esc(c)} <span>${lista.filter(s => s.c === c).length}</span></h3>${lista.filter(s => s.c === c).map(filaServ).join('')}</section>`).join('');
 }
 function renderPros() {
   const perm = permitidas([...st.sel]);
@@ -1273,7 +1297,9 @@ function vista(v) {
 }
 
 /* ---------- Eventos clienta ---------- */
-$('#cats').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; st.cat = b.dataset.c; renderList(); });
+$('#cats').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; const g = [...$$('#list .grupo')].find(x => x.dataset.c === b.dataset.c); g?.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}); });
+$('#gen').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.gen = b.dataset.g; renderList(); });
+$('#buscar').addEventListener('input', e => { st.q = e.target.value; renderList(); });
 $('#list').addEventListener('click', e => { const b = e.target.closest('.add'); if (!b) return;
   st.sel.has(b.dataset.id) ? st.sel.delete(b.dataset.id) : st.sel.add(b.dataset.id); st.hora = null; renderList(); renderBar(); });
 $('#pros').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; st.pro = c.dataset.p; st.hora = null;
