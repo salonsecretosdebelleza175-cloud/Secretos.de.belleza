@@ -313,10 +313,16 @@ body.adm .top{padding-bottom:0}
 .av1 span{display:block}
 .av1 small{color:var(--mute);font-size:12px}
 .av1.nuevo>div>span{font-weight:600}
-.kclaves{display:grid;gap:10px;max-width:520px}
-.kclaves label{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center}
-.kclaves .av{grid-row:1/3;width:40px;height:40px;font-size:15px}
-.kclaves input{margin-top:4px}
+.kclaves{display:grid;gap:10px;max-width:720px}
+.prow{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:10px 12px;align-items:end;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.prow.off{opacity:.6}
+.prow .av{width:44px;height:44px;font-size:16px;align-self:center}
+.prow label span{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.prow input[readonly]{background:transparent;border-color:transparent;padding-left:0;font-weight:500}
+.prow .chk{display:flex;gap:8px;align-items:center;white-space:nowrap;min-height:48px}
+.prow .chk input{width:22px;height:22px;min-height:0;margin:0}
+.prow>.mini{grid-column:3/5;align-self:center}
+@media(max-width:560px){.prow{grid-template-columns:auto 1fr}.prow label:not(.chk),.prow>.mini{grid-column:2}.prow .chk{grid-column:2;min-height:0}}
 @media(max-width:520px){.rec{flex-direction:column;align-items:flex-start}}
 </style>
 <body>
@@ -627,10 +633,10 @@ body.adm .top{padding-bottom:0}
         <textarea id="kTr" style="min-height:150px" placeholder="Banco:&#10;Tipo de cuenta:&#10;Número:&#10;RUT:&#10;Nombre:&#10;Correo:"></textarea>
         <div class="row" style="justify-content:flex-start"><button class="btn" id="kSave">Guardar datos</button></div>
         <div class="ok-msg" id="kOk"></div>
-        <h2 style="margin-top:28px">Claves de las profesionales</h2>
-        <p class="sub">Cada una entra a su perfil con su clave y ve solo su agenda. Tu clave (Macarena) se cambia en el código.</p>
+        <h2 style="margin-top:28px">Profesionales</h2>
+        <p class="sub">Cada una entra a su perfil con su clave y ve solo su agenda. Si alguien deja de trabajar, desmarca "Activa": deja de aparecer para agendar, pero sus horas pasadas quedan en los reportes. Después de agregar a alguien, marca en la lista de servicios qué hace.</p>
         <div id="kClaves" class="kclaves"></div>
-        <div class="row" style="justify-content:flex-start"><button class="btn" id="kClSave">Guardar claves</button></div>
+        <div class="row" style="justify-content:flex-start"><button class="ghost" id="prAdd">+ Agregar profesional</button><button class="btn" id="kClSave">Guardar profesionales</button></div>
         <div class="ok-msg" id="kClOk"></div>
         <h2 style="margin-top:28px">Soporte</h2>
         <p class="sub">¿Algo no funciona o quieres un cambio en la app? Escríbele a Matías por WhatsApp: +56 9 5195 4852.</p>
@@ -672,7 +678,8 @@ body.adm .top{padding-bottom:0}
 {
 /* ============ CONFIGURACIÓN ============ */
 const API_URL = 'https://script.google.com/macros/s/AKfycbwv5esrdvFLJ0vJsLc7-HDGm3k0fMlHVWW1fVfArlJZXmiwbJdCeY3ui8U3cjVyazb6Pw/exec';     // URL del Apps Script (…/exec). Vacío = modo demostración.
-const PROS = ['Macarena Olivares', 'María Fernanda Trigo', 'Margarita Cortés'];   // Profesionales (igual que en Codigo.gs)
+let PROS = ['Macarena Olivares', 'María Fernanda Trigo', 'Margarita Cortés'];   // Profesionales activas (las reales vienen de la planilla)
+let PROS_TODAS = [...PROS];   // incluye las desactivadas (para reportes)
 const DUENA = 'Macarena Olivares';
 const PERMITIDO_PRO = ['login', 'admin_inicio', 'admin_rango', 'avisos', 'clientes', 'admin_reservar', 'admin_estado', 'admin_pago', 'admin_precio'];
 const corto = p => p.split(' ').slice(0, p.startsWith('María') ? 2 : 1).join(' ');
@@ -816,6 +823,7 @@ function demoCrear(d, origen) {
   save(); return r;
 }
 const ahoraTxt = () => { const n = new Date(), z = x => String(x).padStart(2, '0'); return ymd(n) + ' ' + z(n.getHours()) + ':' + z(n.getMinutes()) + ':' + z(n.getSeconds()); };
+function demoPros(db) { return db.pr ||= PROS.map(n => ({n, activa: true, clave: n === DUENA ? '' : '1234'})); }
 function demoAviso(db, tipo, pro, texto, ref) { (db.a ||= []).push({fecha: ahoraTxt(), tipo, profesional: pro || '', texto, ref}); }
 function demoClientes() {
   const m = {};
@@ -829,7 +837,7 @@ function demoClientes() {
 function demo(action, d) {
   const db = load(), act = db.r.filter(r => ACT.includes(r.estado)), find = () => db.r.find(r => r.id === d.id);
   switch (action) {
-    case 'config': return {ok:true, servicios: db.s.filter(s => s.activo !== false), transferencia: db.k.transferencia, profesionales: PROS};
+    case 'config': return {ok:true, servicios: db.s.filter(s => s.activo !== false), transferencia: db.k.transferencia, profesionales: demoPros(db).filter(p => p.activa).map(p => p.n)};
     case 'ocupado': return {ok:true, reservas: act.filter(r => r.fecha >= d.desde && r.fecha <= d.hasta).map(r => ({fecha:r.fecha,ini:r.ini,fin:r.fin,profesional:r.profesional})), bloqueos: db.b};
     case 'reservar': { const r = demoCrear(d, 'web'); return {ok:true, id:r.id, precio:+r.precio, profesional:r.profesional}; }
     case 'mis': { const t = normTel(d.tel); return {ok:true, reservas: db.r.filter(r => r.estado === 'confirmada' && r.telefono === t && r.fecha >= ymd(new Date())), pedidos: db.o.filter(o => o.telefono === t && ['pendiente','listo para retirar'].includes(o.estado))}; }
@@ -846,7 +854,7 @@ function demo(action, d) {
       save(); return {ok:true}; }
   }
   // Demo: todas las claves son 1234 (en la app real, Secretos2026)
-  const perfil = PROS.includes(d.perfil) ? d.perfil : DUENA, u = d.pin === (perfil === DUENA ? '1234' : (db.k['clave_' + perfil] || '1234')) ? {rol: perfil === DUENA ? 'admin' : 'pro', pro: perfil} : null;
+  const prs = demoPros(db), perfil = prs.some(p => p.n === d.perfil && p.activa) ? d.perfil : DUENA, u = d.pin === (perfil === DUENA ? '1234' : prs.find(p => p.n === perfil).clave) ? {rol: perfil === DUENA ? 'admin' : 'pro', pro: perfil} : null;
   if (!u) throw new Error('Clave incorrecta');
   if (u.rol === 'pro' && !PERMITIDO_PRO.includes(action)) throw new Error('Esto solo lo puede hacer Macarena.');
   if (u.rol === 'pro' && action === 'admin_reservar') d.profesional = u.pro;
@@ -855,7 +863,7 @@ function demo(action, d) {
   switch (action) {
     case 'login': return {ok:true, rol: u.rol, pro: u.pro};
     case 'avisos': return {ok:true, avisos: avs()};
-    case 'admin_inicio': return {ok:true, rol: u.rol, pro: u.pro, servicios: db.s, transferencia: db.k.transferencia, reservas: db.r.filter(r => r.fecha >= d.desde && r.fecha <= d.hasta && mias(r)), bloqueos: db.b, avisos: avs()};
+    case 'admin_inicio': return {ok:true, rol: u.rol, pro: u.pro, servicios: db.s, transferencia: db.k.transferencia, reservas: db.r.filter(r => r.fecha >= d.desde && r.fecha <= d.hasta && mias(r)), bloqueos: db.b, avisos: avs(), profesionales: prs.filter(p => p.activa).map(p => p.n), todas: prs.map(p => p.n)};
     case 'admin_rango': return {ok:true, reservas: db.r.filter(r => r.fecha >= d.desde && r.fecha <= d.hasta && mias(r)), bloqueos: db.b};
     case 'admin_reservar': { d.quien = u.pro; const r = demoCrear(d, 'salón'); return {ok:true, id: r.id, profesional: r.profesional}; }
     case 'admin_estado': find().estado = d.valor; save(); return {ok:true};
@@ -864,7 +872,11 @@ function demo(action, d) {
     case 'bloquear': if (!db.b.includes(d.fecha)) db.b.push(d.fecha); save(); return {ok:true};
     case 'desbloquear': db.b = db.b.filter(f => f !== d.fecha); save(); return {ok:true};
     case 'clientes': return {ok:true, clientes: demoClientes()};
-    case 'admin_config': return {ok:true, servicios: db.s, transferencia: db.k.transferencia, claves: Object.fromEntries(PROS.filter(p => p !== DUENA).map(p => [p, db.k['clave_' + p] || '1234']))};
+    case 'admin_config': return {ok:true, servicios: db.s, transferencia: db.k.transferencia, profesionales: prs.filter(p => p.activa).map(p => p.n), lista: prs};
+    case 'guardar_profesionales': { const vis = {}, l = [];
+      for (const x of d.lista) { const n = String(x.n).trim(); if (!n) throw new Error('Hay una profesional sin nombre.'); if (vis[n.toLowerCase()]) throw new Error('Hay dos profesionales llamadas ' + n + '.'); vis[n.toLowerCase()] = 1;
+        if (n !== DUENA && String(x.clave).length < 4) throw new Error('La clave de ' + n + ' debe tener al menos 4 caracteres.'); l.push({n, activa: n === DUENA || x.activa !== false, clave: n === DUENA ? '' : x.clave}); }
+      prs.forEach(p => { if (!vis[p.n.toLowerCase()]) l.push(p); }); db.pr = l; save(); return {ok:true, lista: l, profesionales: l.filter(p => p.activa).map(p => p.n)}; }
     case 'guardar_servicios': db.s = d.servicios.map(x => ({...x, foto: (db.s.find(y => y.id === x.id) || {}).foto || ''})); save(); return {ok:true};
     case 'foto_servicio': { const x = db.s.find(y => y.id === d.id); if (!x) return {ok:false, error:'Primero guarda el servicio con "Guardar precios" y después ponle la foto.'}; x.foto = d.quitar ? '' : d.foto; save(); return {ok:true, foto: x.foto}; }
     case 'guardar_config': Object.assign(db.k, d.valores); save(); return {ok:true};
@@ -1028,8 +1040,9 @@ if (!ad.perfil) ad.pin = '';
 const adm = (action, data = {}) => call(action, {pin: ad.pin, perfil: ad.perfil, ...data}, true);
 
 /* --- Perfiles --- */
-const COLOR_AV = ['#5fd9e0', '#f4a9c8', '#c7b5f5'];
-const avatar = p => `<span class="av" style="--avc:${COLOR_AV[PROS.indexOf(p)] || '#ccc'}" aria-hidden="true">${esc(siglas(p))}</span>`;
+const COLOR_AV = ['#5fd9e0', '#f4a9c8', '#c7b5f5', '#ffd27a', '#9fe3b0', '#f7b58a', '#a8c8ff', '#e6b3e6'];
+const colorAv = p => { const i = PROS_TODAS.indexOf(p); return COLOR_AV[(i >= 0 ? i : [...String(p)].reduce((t, c) => t + c.charCodeAt(0), 0)) % COLOR_AV.length]; };
+const avatar = p => `<span class="av" style="--avc:${colorAv(p)}" aria-hidden="true">${esc(siglas(p) || '?')}</span>`;
 function renderPerfiles() {
   $('#perfiles').innerHTML = PROS.map(p => `<button class="perfil" data-perfil="${esc(p)}">${avatar(p)}<b>${esc(p)}</b><small>${p === DUENA ? 'Dueña · todo el panel' : 'Su agenda'}</small></button>`).join('');
 }
@@ -1110,7 +1123,7 @@ const CACHE_AG = 'sdb_agenda';
 const rangoMes = () => { const y = ad.mes.getFullYear(), m = ad.mes.getMonth(); return {desde: ymd(new Date(y, m, 1 - 7)), hasta: ymd(new Date(y, m + 1, 7))}; };
 function leerCache(r) { try { const c = JSON.parse(localStorage.getItem(CACHE_AG) || 'null'); return c && c.perfil === ad.perfil && c.desde === r.desde && c.hasta === r.hasta ? c : null; } catch(e) { return null; } }
 function guardarCache(r, data) { try { const v = JSON.parse(localStorage.getItem(CACHE_AG) || 'null') || {};
-  localStorage.setItem(CACHE_AG, JSON.stringify({...r, perfil: ad.perfil, rol: ad.rol, reservas: data.reservas, bloqueos: data.bloqueos, servicios: SERV, avisos: data.avisos || (v.perfil === ad.perfil ? v.avisos : []) || []})); } catch(e) {} }
+  localStorage.setItem(CACHE_AG, JSON.stringify({...r, perfil: ad.perfil, rol: ad.rol, reservas: data.reservas, bloqueos: data.bloqueos, servicios: SERV, pros: PROS, todas: PROS_TODAS, avisos: data.avisos || (v.perfil === ad.perfil ? v.avisos : []) || []})); } catch(e) {} }
 function estadoCal(t) { $('#calEstado').textContent = t; $('#calEstado').hidden = !t; }
 // Abre el panel con UNA sola llamada (valida clave + servicios + mes). Si la clave falla, lanza error.
 async function entrarPanel(desdeLogin) {
@@ -1120,10 +1133,10 @@ async function entrarPanel(desdeLogin) {
     $$('#atabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.a === 'agenda'));
     for (const k of ['agenda','nueva','rep','cli','tienda','aj']) $('#a-'+k).hidden = k !== 'agenda';
     $('#mesT').textContent = cap(ad.mes.toLocaleDateString('es-CL', {month:'long', year:'numeric'})); };
-  if (c && !desdeLogin && c.rol) { if (c.servicios?.length) SERV = c.servicios; ad.rol = c.rol; aplicarRol(); ad.data = {reservas: c.reservas, bloqueos: c.bloqueos}; ad.recData = c.reservas; ad.avisos = c.avisos || [];
+  if (c && !desdeLogin && c.rol) { if (c.servicios?.length) SERV = c.servicios; if (c.pros?.length) { PROS = c.pros; PROS_TODAS = c.todas || PROS; } ad.rol = c.rol; aplicarRol(); ad.data = {reservas: c.reservas, bloqueos: c.bloqueos}; ad.recData = c.reservas; ad.avisos = c.avisos || [];
     mostrar(); renderCal(); renderDia(); actualizarCampana(); estadoCal('Actualizando…'); }
   const x = await adm('admin_inicio', r);
-  SERV = x.servicios; TRANSF = x.transferencia; ad.rol = x.rol; aplicarRol(); ad.data = {reservas: x.reservas, bloqueos: x.bloqueos}; ad.recData = x.reservas; ad.avisos = x.avisos || []; guardarCache(r, x);
+  SERV = x.servicios; TRANSF = x.transferencia; if (x.profesionales?.length) PROS = x.profesionales; if (x.todas?.length) PROS_TODAS = x.todas; ad.rol = x.rol; aplicarRol(); ad.data = {reservas: x.reservas, bloqueos: x.bloqueos}; ad.recData = x.reservas; ad.avisos = x.avisos || []; guardarCache(r, x);
   mostrar(); renderCal(); renderDia(); actualizarCampana(); estadoCal('');
 }
 
@@ -1287,7 +1300,7 @@ async function reportes() {
     <div class="chart"><h3>Ingresos esperados por servicio</h3>${hbars(ord(ingServ).filter(x => x[1]).slice(0,8), pesos)}</div>
     <div class="chart"><h3>Días con más movimiento</h3>${hbars(dow)}</div>
     <div class="chart"><h3>Mañana o tarde</h3>${hbars(fr)}<h3 style="margin-top:16px">Estado de pago</h3>${hbars(pg)}</div>
-    <div class="chart"><h3>Horas por profesional</h3>${hbars(PROS.map(p => [p, act.filter(r => r.profesional === p).length]))}<h3 style="margin-top:16px">Ingresos esperados por profesional</h3>${hbars(PROS.map(p => [p, sum(act.filter(r => r.profesional === p))]), pesos)}</div>
+    <div class="chart"><h3>Horas por profesional</h3>${hbars(PROS_TODAS.filter(p => PROS.includes(p) || act.some(r => r.profesional === p)).map(p => [p, act.filter(r => r.profesional === p).length]))}<h3 style="margin-top:16px">Ingresos esperados por profesional</h3>${hbars(PROS_TODAS.filter(p => PROS.includes(p) || act.some(r => r.profesional === p)).map(p => [p, sum(act.filter(r => r.profesional === p))]), pesos)}</div>
     <div class="chart"><h3>Productos más vendidos</h3>${hbars(ord(vend).slice(0,8), v => v + ' u.')}</div>
     <div class="chart"><h3>Clientas más frecuentes</h3>${hbars(ord(top).slice(0,6), v => v + (v === 1 ? ' vez' : ' veces'))}</div>`;
 }
@@ -1310,7 +1323,7 @@ function renderCli() {
 /* --- Ajustes --- */
 async function ajustes() {
   try { const c = await adm('admin_config'); SERV = c.servicios; TRANSF = c.transferencia;
-    $('#kClaves').innerHTML = Object.entries(c.claves || {}).map(([p, v]) => `<label>${avatar(p)}<span>${esc(p)}</span><input data-clave="${esc(p)}" value="${esc(v)}" autocomplete="off" aria-label="Clave de ${esc(p)}"></label>`).join(''); } catch(e) {}
+    ad.prLista = c.lista || PROS.map(n => ({n, activa: true, clave: ''})); renderProsAj();} catch(e) {}
   renderAj();
   $('#kTr').value = TRANSF;
   $('#plink').textContent = location.href.split('#')[0] + '#salon';
@@ -1327,6 +1340,14 @@ function renderAj() {
     <td data-l="Mostrar desde"><input data-k="desde" type="checkbox" ${s.desde ? 'checked' : ''} style="width:22px;height:22px;min-height:0" aria-label="Mostrar desde"></td><td data-l="Visible"><input data-k="activo" type="checkbox" ${s.activo !== false ? 'checked' : ''} style="width:22px;height:22px;min-height:0" aria-label="Visible"></td></tr>`).join('');
   filtrarAj();
 }
+function renderProsAj() {
+  $('#kClaves').innerHTML = ad.prLista.map((p, i) => `<div class="prow ${p.activa ? '' : 'off'}" data-i="${i}">${avatar(p.n || '?')}
+    <label><span>Nombre</span><input data-k="n" value="${esc(p.n)}" ${p.nuevo ? 'placeholder="Nombre y apellido"' : 'readonly'} aria-label="Nombre"></label>
+    ${p.n === DUENA && !p.nuevo ? '<span class="mini">Dueña · entra con tu clave</span>' : `<label><span>Clave</span><input data-k="clave" value="${esc(p.clave || '')}" autocomplete="off" aria-label="Clave de ${esc(p.n || 'la nueva profesional')}"></label>
+    <label class="chk"><input data-k="activa" type="checkbox" ${p.activa ? 'checked' : ''}> Activa</label>`}</div>`).join('');
+}
+const leerPros = () => $$('#kClaves .prow').map(r => { const p = ad.prLista[+r.dataset.i], v = k => r.querySelector(`[data-k=${k}]`);
+  return {...p, n: v('n').value.trim(), clave: v('clave') ? v('clave').value.trim() : '', activa: v('activa') ? v('activa').checked : true}; });
 // Filtro de la tabla: solo oculta filas, así no se pierde lo escrito
 function filtrarAj() {
   const sel = $('#sCat'), prev = sel.value, cats = [...new Set(leerTabla().map(s => s.c).filter(Boolean))];
@@ -1342,7 +1363,7 @@ function filtrarAj() {
 function leerTabla() {
   return $$('#sBody tr').map(tr => { const s = SERV[+tr.dataset.i], v = k => tr.querySelector(`[data-k=${k}]`);
     return {...s, n: v('n').value.trim(), c: v('c').value.trim() || s.c || 'Otros', min: Math.max(15, +v('min').value || s.min || 30), precio: Math.max(0, +v('precio').value || 0), max: Math.max(0, +v('max').value || 0), desde: v('desde').checked, activo: v('activo').checked,
-      pros: (ps => ps.length === PROS.length ? [] : ps)([...tr.querySelectorAll('[data-pro]')].filter(x => x.checked).map(x => x.dataset.pro))}; });
+      pros: [...tr.querySelectorAll('[data-pro]')].filter(x => x.checked).map(x => x.dataset.pro)}; });
 }
 async function guardarServ() {
   const rows = leerTabla().filter(s => s.n || !s.nuevo);
@@ -1602,10 +1623,16 @@ $('#sBody').addEventListener('change', async e => { const inp = e.target.closest
 $('#sBody').addEventListener('click', async e => { const b = e.target.closest('[data-squitar]'); if (!b) return;
   const id = b.dataset.squitar, cambios = leerTabla(); b.disabled = true;
   try { await adm('foto_servicio', {id, quitar: true}); SERV = cambios; SERV.find(x => x.id === id).foto = ''; renderAj(); renderList(); $('#sOk').textContent = 'Listo, se quitó la foto.'; } catch(err) { $('#sOk').textContent = err.message; b.disabled = false; } });
-$('#kClSave').addEventListener('click', async () => { const valores = {}; let mal = '';
-  $$('#kClaves [data-clave]').forEach(i => { const v = i.value.trim(); if (v.length < 4) mal = 'Cada clave debe tener al menos 4 caracteres.'; valores['clave_' + i.dataset.clave] = v; });
-  if (mal) { $('#kClOk').textContent = mal; return; }
-  try { await adm('guardar_config', {valores}); $('#kClOk').textContent = 'Claves guardadas.'; } catch(e) { $('#kClOk').textContent = e.message; } });
+$('#prAdd').addEventListener('click', () => { ad.prLista = leerPros(); ad.prLista.push({n: '', clave: 'Secretos2026', activa: true, nuevo: true}); renderProsAj();
+  $('#kClaves .prow:last-child [data-k=n]').focus(); $('#kClOk').textContent = 'Escribe el nombre y toca "Guardar profesionales".'; });
+$('#kClaves').addEventListener('input', e => { const r = e.target.closest('.prow'); if (r && e.target.dataset.k === 'n') r.querySelector('.av').textContent = siglas(e.target.value || '?') || '?'; });
+$('#kClSave').addEventListener('click', async () => { const lista = leerPros().filter(p => p.n || !p.nuevo);
+  if (lista.some(p => p.n !== DUENA && p.clave.length < 4)) { $('#kClOk').textContent = 'Cada clave debe tener al menos 4 caracteres.'; return; }
+  const nuevas = lista.filter(p => p.nuevo).map(p => p.n); $('#kClSave').disabled = true;
+  try { const x = await adm('guardar_profesionales', {lista: lista.map(({n, clave, activa}) => ({n, clave, activa}))});
+    ad.prLista = x.lista; PROS = x.profesionales; PROS_TODAS = x.lista.map(p => p.n); SERV = leerTabla(); renderProsAj(); renderAj(); renderList();
+    $('#kClOk').textContent = nuevas.length ? `Listo. Ahora marca en la lista de servicios (arriba) qué hace ${nuevas.join(' y ')} y toca "Guardar precios".` : 'Profesionales guardadas.';
+  } catch(e) { $('#kClOk').textContent = e.message; } finally { $('#kClSave').disabled = false; } });
 $('#sBuscar').addEventListener('input', filtrarAj);
 $('#sCat').addEventListener('change', filtrarAj);
 $('#sAdd').addEventListener('click', () => { $('#sBuscar').value = ''; $('#sCat').value = ''; SERV = leerTabla(); SERV.push({id: 's' + Date.now().toString(36), n: '', c: 'Cortes', min: 30, precio: 0, max: 0, desde: false, pros: [], activo: true, nuevo: true});
@@ -1630,7 +1657,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 /* ---------- Inicio ---------- */
 $('#tel').value = store.get('sdb_tel') || ''; $('#nombre').value = store.get('sdb_nom') || ''; $('#mtel').value = store.get('sdb_tel') || '';
 renderList(); go(1);
-call('config').then(c => { if (c.servicios?.length) SERV = c.servicios; TRANSF = c.transferencia || ''; renderList(); renderBar(); }).catch(() => {});
+call('config').then(c => { if (c.servicios?.length) SERV = c.servicios; TRANSF = c.transferencia || ''; if (c.profesionales?.length) { PROS = c.profesionales; PROS_TODAS = [...new Set([...PROS_TODAS, ...PROS])]; if (!$('#perfiles').hidden && !$('#alogin').hidden) renderPerfiles(); } renderList(); renderBar(); }).catch(() => {});
 if (location.hash === '#salon') vista('admin');
 }
 </script>
