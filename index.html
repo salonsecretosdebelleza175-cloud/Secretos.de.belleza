@@ -696,10 +696,11 @@ let SERV = [ // valores iniciales; los reales vienen de la planilla (Panel > Pre
   {id:"varon_deg",n:"Corte varón degradado",c:"Cortes",min:45,precio:12000,max:0,desde:false,pros:["Macarena Olivares"]},
   {id:"varon_deg_lav",n:"Corte varón degradado + lavado",c:"Cortes",min:60,precio:17000,max:0,desde:false,pros:["Macarena Olivares"]},
   {id:"dama",n:"Corte damas (puntas)",c:"Cortes",min:30,precio:10000,max:0,desde:false,pros:["Macarena Olivares", "María Fernanda Trigo"]},
-  {id:"capas",n:"Corte en capas",c:"Cortes",min:60,precio:15000,max:20000,desde:false,pros:["Macarena Olivares", "María Fernanda Trigo"]},
-  {id:"mariposa",n:"Corte mariposa",c:"Cortes",min:60,precio:0,max:0,desde:false,pros:["Macarena Olivares", "María Fernanda Trigo"]},
-  {id:"nina",n:"Corte niña",c:"Cortes",min:30,precio:12000,max:0,desde:false,pros:["Macarena Olivares", "María Fernanda Trigo"]},
-  {id:"tercera",n:"Corte 3ª edad",c:"Cortes",min:30,precio:8000,max:0,desde:false,pros:["Macarena Olivares", "María Fernanda Trigo"]},
+  {id:"bordado",n:"Corte bordado",c:"Cortes",min:60,precio:15000,max:25000,desde:false,pros:["Macarena Olivares", "María Fernanda Trigo"]},
+  {id:"capas",n:"Corte en capas",c:"Cortes",min:60,precio:15000,max:20000,desde:false,pros:["Macarena Olivares"]},
+  {id:"mariposa",n:"Corte mariposa",c:"Cortes",min:60,precio:0,max:0,desde:false,pros:["Macarena Olivares"]},
+  {id:"nina",n:"Corte niña",c:"Cortes",min:30,precio:12000,max:0,desde:false,pros:["Macarena Olivares"]},
+  {id:"tercera",n:"Corte 3ª edad",c:"Cortes",min:30,precio:8000,max:0,desde:false,pros:["Macarena Olivares"]},
   {id:"color",n:"Tintura crecimiento",c:"Color",min:120,precio:35000,max:65000,desde:false,pros:["Macarena Olivares", "María Fernanda Trigo"]},
   {id:"bano",n:"Baño de color",c:"Color",min:90,precio:35000,max:55000,desde:false,pros:["Macarena Olivares", "María Fernanda Trigo"]},
   {id:"colorbano",n:"Color y baño de color",c:"Color",min:150,precio:45000,max:90000,desde:false,pros:["Macarena Olivares", "María Fernanda Trigo"]},
@@ -728,7 +729,7 @@ let SERV = [ // valores iniciales; los reales vienen de la planilla (Panel > Pre
   {id:"dep_mpierna",n:"Depilación 1/2 pierna",c:"Depilación",min:30,precio:9000,max:0,desde:false,pros:["Macarena Olivares"]}
 ].map(s => ({pros:[], ...s, activo:true}));
 // Foto de cada servicio (las que no tienen foto muestran sus iniciales)
-const FOTO = {varon_trad:"varon",varon_trad_lav:"varon",varon_deg:"varon",varon_deg_lav:"varon",dama:"dama",capas:"capas",mariposa:"mariposa",nina:"nina",color:"color",visos:"visos",mechas:"mechas",balayage:"balayage",fantasia:"fantasia",base_varon:"ondulacion",peinados:"peinados",brushing:"brushing",ondas:"ondas"};
+const FOTO = {varon_trad:"varon",varon_trad_lav:"varon",varon_deg:"varon",varon_deg_lav:"varon",dama:"dama",bordado:"capas",capas:"capas",mariposa:"mariposa",nina:"nina",color:"color",visos:"visos",mechas:"mechas",balayage:"balayage",fantasia:"fantasia",base_varon:"ondulacion",peinados:"peinados",brushing:"brushing",ondas:"ondas"};
 let TRANSF = '';
 /* ======================================= */
 
