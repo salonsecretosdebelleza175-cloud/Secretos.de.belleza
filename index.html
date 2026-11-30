@@ -324,6 +324,7 @@ body.adm .top{padding-bottom:0}
 .prow>.mini{grid-column:3/5;align-self:center}
 @media(max-width:560px){.prow{grid-template-columns:auto 1fr}.prow label:not(.chk),.prow>.mini{grid-column:2}.prow .chk{grid-column:2;min-height:0}}
 @media(max-width:520px){.rec{flex-direction:column;align-items:flex-start}}
+#sBody select[data-k=ult]{min-width:170px;min-height:44px;font-size:14px}
 </style>
 <body>
 <div class="top">
@@ -480,23 +481,23 @@ body.adm .top{padding-bottom:0}
   <!-- ================= PANEL ================= -->
   <section id="v-admin" hidden>
     <div id="alogin" style="max-width:640px;margin:0 auto;text-align:center">
-      <h2>¿Quién entra?</h2>
-      <p class="sub">Elige tu perfil.</p>
+      <h2>Panel del salón</h2>
+      <p class="sub">Ingresa la clave del salón.</p>
       <div class="perfiles" id="perfiles"></div>
       <form id="fa" novalidate hidden>
-        <div class="faq"><span class="av" id="faAv"></span><b id="faNom"></b></div>
+        <div class="faq" hidden><span class="av" id="faAv"></span><b id="faNom"></b></div>
         <div style="display:flex;gap:8px">
           <input id="pin" type="password" aria-label="Clave" placeholder="Clave" autocomplete="current-password">
           <button class="btn" style="flex:none">Entrar</button>
         </div>
-        <button type="button" class="lnk" id="faVolver" style="margin-top:10px">← Elegir otro perfil</button>
+        <button type="button" class="lnk" id="faVolver" style="margin-top:10px" hidden>← Elegir otro perfil</button>
       </form>
       <div class="err" id="aerr"></div>
     </div>
 
     <div id="apanel" hidden>
       <div class="ahdr">
-        <button class="yo" id="yo" aria-label="Cambiar perfil"><span class="av" id="yoAv"></span><span><b id="yoNom"></b><small>Cambiar perfil</small></span></button>
+        <button class="yo" id="yo" aria-label="Cerrar sesión"><span class="av" id="yoAv"></span><span><b id="yoNom"></b><small>Cerrar sesión</small></span></button>
         <button class="bell" id="campana" aria-label="Avisos y recordatorios" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="bbadge" id="bBadge" hidden></span></button>
       </div>
       <div class="bpanel" id="bPanel" hidden>
@@ -624,7 +625,7 @@ body.adm .top{padding-bottom:0}
           <select id="sCat" aria-label="Filtrar"></select>
           <span class="mini" id="sCuenta" aria-live="polite"></span>
         </div>
-        <table class="tbl stack"><thead><tr><th>Foto</th><th>Servicio</th><th>Categoría</th><th class="num">Minutos</th><th class="num">Precio (o desde) $</th><th class="num">Hasta $</th><th>Lo hace</th><th>"Desde"</th><th>Visible</th></tr></thead><tbody id="sBody"></tbody></table>
+        <table class="tbl stack"><thead><tr><th>Foto</th><th>Servicio</th><th>Categoría</th><th class="num">Minutos</th><th class="num">Precio (o desde) $</th><th class="num">Hasta $</th><th>Lo hace</th><th>Horario</th><th>"Desde"</th><th>Visible</th></tr></thead><tbody id="sBody"></tbody></table>
         <datalist id="catList"></datalist>
         <div class="row" style="justify-content:flex-start"><button class="ghost" id="sAdd">+ Agregar servicio</button><button class="btn" id="sSave">Guardar precios</button></div>
         <div class="ok-msg" id="sOk"></div>
@@ -634,7 +635,7 @@ body.adm .top{padding-bottom:0}
         <div class="row" style="justify-content:flex-start"><button class="btn" id="kSave">Guardar datos</button></div>
         <div class="ok-msg" id="kOk"></div>
         <h2 style="margin-top:28px">Profesionales</h2>
-        <p class="sub">Cada una entra a su perfil con su clave y ve solo su agenda. Si alguien deja de trabajar, desmarca "Activa": deja de aparecer para agendar, pero sus horas pasadas quedan en los reportes. Después de agregar a alguien, marca en la lista de servicios qué hace.</p>
+        <p class="sub">Las que aparecen aquí se pueden elegir al agendar y tienen su propia agenda. Si alguien deja de trabajar, desmarca "Activa": deja de aparecer para agendar, pero sus horas pasadas quedan en los reportes. Después de agregar a alguien, marca en la lista de servicios qué hace.</p>
         <div id="kClaves" class="kclaves"></div>
         <div class="row" style="justify-content:flex-start"><button class="ghost" id="prAdd">+ Agregar profesional</button><button class="btn" id="kClSave">Guardar profesionales</button></div>
         <div class="ok-msg" id="kClOk"></div>
@@ -683,7 +684,7 @@ let PROS_TODAS = [...PROS];   // incluye las desactivadas (para reportes)
 const DUENA = 'Macarena Olivares';
 const PERMITIDO_PRO = ['login', 'admin_inicio', 'admin_rango', 'avisos', 'clientes', 'admin_reservar', 'admin_estado', 'admin_pago', 'admin_precio'];
 const corto = p => p.split(' ').slice(0, p.startsWith('María') ? 2 : 1).join(' ');
-const PASO = 15;               // Cada cuántos minutos se ofrecen horas
+const PASO = 30;               // Cada cuántos minutos se ofrecen horas
 const DIAS_ADELANTE = 30;      // Hasta cuántos días se puede agendar
 const ANTICIPACION_MIN = 60;   // Minutos mínimos de anticipación
 const HORARIO = {1:[[600,840],[960,1200]],2:[[600,840],[960,1200]],3:[[600,840],[960,1200]],4:[[600,840],[960,1200]],5:[[600,840],[960,1200]],6:[[600,840]]};
@@ -875,7 +876,7 @@ function demo(action, d) {
     case 'admin_config': return {ok:true, servicios: db.s, transferencia: db.k.transferencia, profesionales: prs.filter(p => p.activa).map(p => p.n), lista: prs};
     case 'guardar_profesionales': { const vis = {}, l = [];
       for (const x of d.lista) { const n = String(x.n).trim(); if (!n) throw new Error('Hay una profesional sin nombre.'); if (vis[n.toLowerCase()]) throw new Error('Hay dos profesionales llamadas ' + n + '.'); vis[n.toLowerCase()] = 1;
-        if (n !== DUENA && String(x.clave).length < 4) throw new Error('La clave de ' + n + ' debe tener al menos 4 caracteres.'); l.push({n, activa: n === DUENA || x.activa !== false, clave: n === DUENA ? '' : x.clave}); }
+ l.push({n, activa: n === DUENA || x.activa !== false, clave: n === DUENA ? '' : x.clave}); }
       prs.forEach(p => { if (!vis[p.n.toLowerCase()]) l.push(p); }); db.pr = l; save(); return {ok:true, lista: l, profesionales: l.filter(p => p.activa).map(p => p.n)}; }
     case 'guardar_servicios': db.s = d.servicios.map(x => ({...x, foto: (db.s.find(y => y.id === x.id) || {}).foto || ''})); save(); return {ok:true};
     case 'foto_servicio': { const x = db.s.find(y => y.id === d.id); if (!x) return {ok:false, error:'Primero guarda el servicio con "Guardar precios" y después ponle la foto.'}; x.foto = d.quitar ? '' : d.foto; save(); return {ok:true, foto: x.foto}; }
@@ -898,10 +899,15 @@ const total = () => [...st.sel].reduce((a,id) => a + (byId()[id]?.min || 0), 0);
 const totalPrecio = () => [...st.sel].reduce((a,id) => a + (+byId()[id]?.precio || 0), 0);
 const nombres = () => [...st.sel].map(id => byId()[id].n).join(', ');
 const dias = () => { const out = [], d = new Date(); d.setHours(0,0,0,0); for (let i = 0; i <= DIAS_ADELANTE; i++) { out.push(new Date(d)); d.setDate(d.getDate()+1); } return out; };
-function horasDe(fecha, t, ocup, web = true, cands = st.pro ? [st.pro] : permitidas([...st.sel])) {
+/* Hasta qué hora se agenda cada servicio (minutos antes del cierre). 0 = solo al abrir (10:00 / 16:00) */
+const ULTIMA_BASE = {balayage: 0, alisado: 150};
+const ultS = s => s.ult != null && s.ult !== '' ? +s.ult : (ULTIMA_BASE[s.id] ?? 30);
+const ULT_OPC = [[30, 'Hasta 13:30 / 19:30'], [60, 'Hasta 13:00 / 19:00'], [90, 'Hasta 12:30 / 18:30'], [120, 'Hasta 12:00 / 18:00'], [150, 'Hasta 11:30 / 17:30'], [180, 'Hasta 11:00 / 17:00'], [0, 'Solo 10:00 y 16:00']];
+const limiteDe = ids => { const sv = ids.map(id => SERV.find(x => x.id === id)).filter(Boolean); return sv.some(s => ultS(s) === 0) ? 0 : Math.max(PASO, ...sv.map(ultS)); };
+function horasDe(fecha, t, ocup, web = true, cands = st.pro ? [st.pro] : permitidas([...st.sel]), ids = [...st.sel]) {
   const d = parseYmd(fecha), bl = HORARIO[d.getDay()]; if (!bl || ocup.bloqueos.includes(fecha)) return [];
-  const now = new Date(), hoy = ymd(now) === fecha, ya = now.getHours()*60 + now.getMinutes() + (web ? ANTICIPACION_MIN : 0), out = [];
-  for (const [a,b] of bl) for (let m = a; m < b; m += PASO) { if (hoy && m < ya) continue; if (cands.some(p => libre(ocup.reservas, fecha, m, m+t, p))) out.push(m); }
+  const now = new Date(), hoy = ymd(now) === fecha, ya = now.getHours()*60 + now.getMinutes() + (web ? ANTICIPACION_MIN : 0), out = [], lim = limiteDe(ids);
+  for (const [a,b] of bl) for (let m = a; lim === 0 ? m === a : m + lim <= b; m += PASO) { if (hoy && m < ya) continue; if (cands.some(p => libre(ocup.reservas, fecha, m, m+t, p))) out.push(m); }
   return out;
 }
 // Hombre: servicios con "varón/hombre" en el nombre + algunos que también hacen a hombres
@@ -1048,7 +1054,8 @@ function renderPerfiles() {
 }
 function verPerfiles() {
   $('#apanel').hidden = true; $('#alogin').hidden = false; $('#soporte').hidden = true; $('#bPanel').hidden = true;
-  $('#perfiles').hidden = false; $('#fa').hidden = true; $('#aerr').textContent = ''; renderPerfiles();
+  // Un solo acceso: todas entran con la clave del salón al perfil de Macarena
+  ad.perfil = DUENA; $('#perfiles').hidden = true; $('#fa').hidden = false; $('#aerr').textContent = ''; $('#pin').value = '';
 }
 function salir() {
   ad.pin = ''; ad.perfil = ''; ad.rol = ''; ad.avisos = []; ad.recData = []; ad.pro = ''; ad.cli = [];
@@ -1061,7 +1068,7 @@ function aplicarRol() {
   $('#aPro').hidden = pro; $('#dBlock').hidden = pro;
   if (pro) ad.pro = ad.perfil;
   $('#yoAv').outerHTML = avatar(ad.perfil).replace('class="av"', 'class="av" id="yoAv"');
-  $('#yoNom').textContent = ad.perfil;
+  $('#yoNom').textContent = 'Salón Secretos de Belleza';
 }
 
 /* --- Campanita: avisos y recordatorios --- */
@@ -1222,8 +1229,8 @@ async function nHoras() {
   const perm = nPros(), f = $('#nFecha').value, t = nTotal() || 30;
   try { ad.nOcup = await call('ocupado', {desde: f, hasta: f}); } catch(e) {}
   const pro = $('#nPro').value, ids = [...ad.nSel];
-  const hs = f ? horasDe(f, t, ad.nOcup, false, pro ? [pro] : perm) : [];
-  const todas = f && pro && ad.rol !== 'pro' ? horasDe(f, t, ad.nOcup, false, perm) : hs;
+  const hs = f ? horasDe(f, t, ad.nOcup, false, pro ? [pro] : perm, [...ad.nSel]) : [];
+  const todas = f && pro && ad.rol !== 'pro' ? horasDe(f, t, ad.nOcup, false, perm, [...ad.nSel]) : hs;
   $('#nHora').innerHTML = (todas.length ? todas.map(m => hs.includes(m) ? `<option value="${toHM(m)}">${toHM(m)}</option>`
       : `<option value="alt|${toHM(m)}">${toHM(m)} — ocupada; libre con ${esc(corto(otraLibre(f, m, ad.nOcup, pro, ids) || ''))}</option>`).join('')
     : '<option value="" disabled selected>Sin horas libres</option>') + '<option value="otra">Otra hora…</option>';
@@ -1337,14 +1344,14 @@ function renderAj() {
     <td class="num" data-l="Precio $"><input data-k="precio" type="number" min="0" step="500" value="${esc(+s.precio || 0)}" style="max-width:140px" aria-label="Precio"></td>
     <td class="num" data-l="Hasta $"><input data-k="max" type="number" min="0" step="500" value="${esc(+s.max || 0)}" style="max-width:140px" aria-label="Precio máximo"></td>
     <td data-l="Lo hace">${PROS.map(p => `<label style="display:flex;gap:6px;align-items:center;white-space:nowrap;font-size:13px"><input data-pro="${esc(p)}" type="checkbox" ${!(s.pros||[]).length || s.pros.includes(p) ? 'checked' : ''} style="width:20px;height:20px;min-height:0">${esc(corto(p))}</label>`).join('')}</td>
+    <td data-l="Se puede agendar"><select data-k="ult" aria-label="Hasta qué hora se agenda">${ULT_OPC.map(([v,l]) => `<option value="${v}" ${ultS(s) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
     <td data-l="Mostrar desde"><input data-k="desde" type="checkbox" ${s.desde ? 'checked' : ''} style="width:22px;height:22px;min-height:0" aria-label="Mostrar desde"></td><td data-l="Visible"><input data-k="activo" type="checkbox" ${s.activo !== false ? 'checked' : ''} style="width:22px;height:22px;min-height:0" aria-label="Visible"></td></tr>`).join('');
   filtrarAj();
 }
 function renderProsAj() {
   $('#kClaves').innerHTML = ad.prLista.map((p, i) => `<div class="prow ${p.activa ? '' : 'off'}" data-i="${i}">${avatar(p.n || '?')}
     <label><span>Nombre</span><input data-k="n" value="${esc(p.n)}" ${p.nuevo ? 'placeholder="Nombre y apellido"' : 'readonly'} aria-label="Nombre"></label>
-    ${p.n === DUENA && !p.nuevo ? '<span class="mini">Dueña · entra con tu clave</span>' : `<label><span>Clave</span><input data-k="clave" value="${esc(p.clave || '')}" autocomplete="off" aria-label="Clave de ${esc(p.n || 'la nueva profesional')}"></label>
-    <label class="chk"><input data-k="activa" type="checkbox" ${p.activa ? 'checked' : ''}> Activa</label>`}</div>`).join('');
+    ${p.n === DUENA && !p.nuevo ? '<span class="mini">Dueña</span>' : `<span></span><label class="chk"><input data-k="activa" type="checkbox" ${p.activa ? 'checked' : ''}> Activa</label>`}</div>`).join('');
 }
 const leerPros = () => $$('#kClaves .prow').map(r => { const p = ad.prLista[+r.dataset.i], v = k => r.querySelector(`[data-k=${k}]`);
   return {...p, n: v('n').value.trim(), clave: v('clave') ? v('clave').value.trim() : '', activa: v('activa') ? v('activa').checked : true}; });
@@ -1363,7 +1370,7 @@ function filtrarAj() {
 function leerTabla() {
   return $$('#sBody tr').map(tr => { const s = SERV[+tr.dataset.i], v = k => tr.querySelector(`[data-k=${k}]`);
     return {...s, n: v('n').value.trim(), c: v('c').value.trim() || s.c || 'Otros', min: Math.max(15, +v('min').value || s.min || 30), precio: Math.max(0, +v('precio').value || 0), max: Math.max(0, +v('max').value || 0), desde: v('desde').checked, activo: v('activo').checked,
-      pros: [...tr.querySelectorAll('[data-pro]')].filter(x => x.checked).map(x => x.dataset.pro)}; });
+      ult: +v('ult').value, pros: [...tr.querySelectorAll('[data-pro]')].filter(x => x.checked).map(x => x.dataset.pro)}; });
 }
 async function guardarServ() {
   const rows = leerTabla().filter(s => s.n || !s.nuevo);
@@ -1627,7 +1634,6 @@ $('#prAdd').addEventListener('click', () => { ad.prLista = leerPros(); ad.prList
   $('#kClaves .prow:last-child [data-k=n]').focus(); $('#kClOk').textContent = 'Escribe el nombre y toca "Guardar profesionales".'; });
 $('#kClaves').addEventListener('input', e => { const r = e.target.closest('.prow'); if (r && e.target.dataset.k === 'n') r.querySelector('.av').textContent = siglas(e.target.value || '?') || '?'; });
 $('#kClSave').addEventListener('click', async () => { const lista = leerPros().filter(p => p.n || !p.nuevo);
-  if (lista.some(p => p.n !== DUENA && p.clave.length < 4)) { $('#kClOk').textContent = 'Cada clave debe tener al menos 4 caracteres.'; return; }
   const nuevas = lista.filter(p => p.nuevo).map(p => p.n); $('#kClSave').disabled = true;
   try { const x = await adm('guardar_profesionales', {lista: lista.map(({n, clave, activa}) => ({n, clave, activa}))});
     ad.prLista = x.lista; PROS = x.profesionales; PROS_TODAS = x.lista.map(p => p.n); SERV = leerTabla(); renderProsAj(); renderAj(); renderList();
