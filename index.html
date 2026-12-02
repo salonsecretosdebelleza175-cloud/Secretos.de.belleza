@@ -50,7 +50,9 @@ button{cursor:pointer}
 :root[data-theme=dark] .panel{margin-top:18px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .wrap{padding:6px clamp(18px,4vw,40px) 130px}
 .tag{text-align:center;padding:14px 8px 4px}
-.tag strong{display:block;font-family:Federo,serif;font-weight:400;font-size:clamp(20px,2.6vw,28px);line-height:1.25;margin-bottom:6px}
+.tag strong{display:flex;align-items:center;justify-content:center;font-family:Federo,serif;font-weight:400;font-size:clamp(20px,2.6vw,28px);line-height:1.25;margin-bottom:6px;min-height:2.5em;transition:opacity .45s,transform .45s}
+.tag strong.fuera{opacity:0;transform:translateY(6px)}
+@media(prefers-reduced-motion:reduce){.tag strong{transition:none}}
 .tag p{margin:0;font-size:15px;color:var(--mute)}
 .tag a{color:inherit}
 .tabs{display:flex;gap:6px;margin:18px auto 18px;background:var(--soft);border-radius:14px;padding:4px;max-width:520px}
@@ -380,7 +382,7 @@ body.adm .top{padding-bottom:0}
 <div class="wrap">
   <h1 class="sr">Salón Secretos de Belleza</h1>
   <div class="tag" id="tagline">
-    <strong>Nos gustan todos los cabellos, pero el tuyo nos encanta</strong>
+    <strong id="frase">Nos gustan todos los cabellos, pero el tuyo nos encanta</strong>
     <p>Arturo Prat 175, Illapel · <a href="https://www.instagram.com/salon_secretosdebelleza/" target="_blank" rel="noopener">@salon_secretosdebelleza</a></p>
   </div>
 
@@ -824,6 +826,26 @@ $('#logo').src = IMG.logo;
 const R = document.documentElement;
 R.style.setProperty('--fondo-d', `url(${IMG.fondo_d})`);
 R.style.setProperty('--fondo-l', `url(${IMG.fondo_l})`);
+/* Frases del inicio: van cambiando cada 6 segundos */
+const FRASES = [
+  'Nos gustan todos los cabellos, pero el tuyo nos encanta',
+  'Tu pelo, nuestra pasión',
+  'Date un respiro: este momento es para ti',
+  'Un buen corte cambia el día',
+  'El color que te imaginas, hecho realidad',
+  'Cuidamos tu pelo como si fuera nuestro',
+  'Llega como eres, sal como te sueñas',
+  'Brillo, suavidad y cero frizz',
+  'Tu mejor versión empieza con una hora',
+  'Belleza con cariño, en el corazón de Illapel',
+  'Hoy es un buen día para consentirte',
+  'Agenda en un minuto, nosotras hacemos el resto'
+];
+(() => { const el = $('#frase'); if (!el) return; let i = 0;
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setInterval(() => { if (document.hidden) return; i = (i + 1) % FRASES.length;
+    if (quieto) { el.textContent = FRASES[i]; return; }
+    el.classList.add('fuera'); setTimeout(() => { el.textContent = FRASES[i]; el.classList.remove('fuera'); }, 450); }, 6000); })();
 const setTheme = m => { R.dataset.theme = m; $('#themet').textContent = m === 'dark' ? 'Blanco' : 'Negro'; store.set('sdb_tema', m); };
 setTheme(store.get('sdb_tema') || 'dark');
 $('#theme').addEventListener('click', () => setTheme(R.dataset.theme === 'dark' ? 'light' : 'dark'));
