@@ -381,6 +381,32 @@ body.adm .top{padding-bottom:0}
 .para .opt:has(input:checked){border-color:var(--cel3);box-shadow:0 0 0 1px var(--cel3)}
 .para input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--cel3)}
 .agendo{font-weight:400;color:var(--mute);font-size:13px}
+/* ---- promociones ---- */
+.promos{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 0 18px;padding-bottom:4px}
+.promo{flex:0 0 min(340px,86%);scroll-snap-align:start;display:flex;flex-direction:column;gap:10px}
+.promos .promo:only-child{flex-basis:min(380px,100%);margin:0 auto}
+.pimg{border-radius:18px;overflow:hidden;box-shadow:0 8px 24px rgb(0 0 0/.18);aspect-ratio:4/5;background:var(--soft)}
+.pimg svg,.pimg img,.pmthumb svg,.pmthumb img,#pmPrev svg,#pmPrev img{display:block;width:100%;height:100%;object-fit:cover}
+.promo .btn{width:100%}
+.cod-err{color:#d94b4b}.cod-ok{color:var(--cel3)}
+.pmh{font:500 18px Jost,sans-serif;margin:18px 0 10px}
+.pmgrid{display:grid;grid-template-columns:1fr;gap:20px}
+@media(min-width:860px){.pmgrid{grid-template-columns:1.2fr 1fr;align-items:start}}
+.pmform{display:grid;gap:12px}
+.pmform>label,.pm2 label,#pmTemaBox{display:grid;gap:5px;font-size:14px;color:var(--mute)}
+.pmform textarea{min-height:64px}
+.pm2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chk2{display:flex!important;align-items:center;gap:10px;color:var(--ink)!important}
+.chk2 input{width:22px;height:22px;min-height:0}
+.pmprev{position:sticky;top:12px}
+#pmPrev{border-radius:18px;overflow:hidden;box-shadow:0 8px 24px rgb(0 0 0/.18);aspect-ratio:4/5;background:var(--soft);margin-top:6px}
+.pmcard{display:flex;gap:14px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--card);margin-bottom:10px}
+.pmthumb{flex:none;width:96px;aspect-ratio:4/5;border-radius:10px;overflow:hidden}
+.pmi{flex:1;display:grid;gap:4px}
+.pmi small{color:var(--mute)}
+.pmest{justify-self:start;font-size:12px;padding:2px 10px;border-radius:999px;background:var(--soft)}
+.pmest.on{background:#d8f5e3;color:#14623a}.pmest.prog{background:#fff1cc;color:#7a5600}.pmest.off{opacity:.7}
+.pmi .acts{display:flex;gap:6px;margin-top:4px}
 </style>
 <body>
 <div class="top">
@@ -409,6 +435,7 @@ body.adm .top{padding-bottom:0}
     <div class="steps" id="steps"><span>1 · Servicio</span><span>2 · Día y hora</span><span>3 · Tus datos</span></div>
 
     <div id="s1">
+      <div class="promos" id="promoBox" hidden></div>
       <h2>¿Qué te hacemos?</h2>
       <p class="sub">Puedes elegir más de un servicio, por ejemplo corte y brushing.</p>
       <div class="gen" id="gen" role="group" aria-label="Servicios para">
@@ -448,6 +475,9 @@ body.adm .top{padding-bottom:0}
         <input id="email" type="email" autocomplete="email">
         <label for="nota">Comentario (opcional)</label>
         <textarea id="nota" placeholder="Ej: cabello largo, traigo foto de referencia"></textarea>
+        <label for="codigo">Código de descuento (opcional)</label>
+        <input id="codigo" autocomplete="off" autocapitalize="characters" placeholder="Ej: NAVIDAD15">
+        <div class="mini" id="codMsg" aria-live="polite"></div>
         <div id="pagoBox">
           <label>¿Cómo quieres pagar?</label>
           <div class="opts">
@@ -574,6 +604,7 @@ body.adm .top{padding-bottom:0}
         <button data-a="rep" aria-selected="false">Reportes</button>
         <button data-a="cli" aria-selected="false">Clientas</button>
         <button data-a="tienda" aria-selected="false">Tienda</button>
+        <button data-a="promo" aria-selected="false">Promociones</button>
         <button data-a="aj" aria-selected="false">Precios y ajustes</button>
       </div>
 
@@ -700,6 +731,37 @@ body.adm .top{padding-bottom:0}
       </div>
 
       <!-- Ajustes -->
+      <!-- Promociones -->
+      <div id="a-promo" hidden>
+        <h2>Promociones y afiches</h2>
+        <p class="sub">El afiche aparece arriba de los servicios solo en las fechas que elijas. Si pones un código, las clientas lo escriben al agendar y el descuento se aplica solo.</p>
+        <h3 class="pmh">Fechas importantes</h3>
+        <div class="chips" id="pmFechas"></div>
+        <div class="pmgrid">
+          <div class="pmform">
+            <h3 class="pmh" id="pmTitulo">Nueva promoción</h3>
+            <label>Título<input id="pmTit" maxlength="60" placeholder="Ej: Navidad en Secretos"></label>
+            <label>Texto<textarea id="pmTxt" rows="2" maxlength="140" placeholder="Ej: Luce radiante estas fiestas"></textarea></label>
+            <div class="pm2"><label>Descuento<select id="pmTipo"><option value="pct">Porcentaje</option><option value="monto">Monto fijo</option><option value="">Sin descuento</option></select></label>
+              <label><span id="pmValLab">Porcentaje (%)</span><input id="pmVal" type="number" min="0" inputmode="numeric"></label></div>
+            <div class="pm2"><label>Código (opcional)<input id="pmCod" maxlength="20" autocapitalize="characters" placeholder="Ej: NAVIDAD15"></label>
+              <label>Aplica a<select id="pmAplica"></select></label></div>
+            <div class="pm2"><label>Desde<input id="pmDesde" type="date"></label><label>Hasta<input id="pmHasta" type="date"></label></div>
+            <fieldset class="para"><legend>Afiche</legend>
+              <label class="opt"><input type="radio" name="pmModo" value="generar" checked> Generar afiche</label>
+              <label class="opt"><input type="radio" name="pmModo" value="subir"> Subir mi imagen</label></fieldset>
+            <label id="pmTemaBox">Diseño<select id="pmTema"></select></label>
+            <div id="pmFotoBox" hidden><label class="ghost small sbtn">Elegir imagen<input type="file" id="pmFoto" accept="image/*" hidden></label></div>
+            <label class="chk2"><input type="checkbox" id="pmActiva" checked> Activa (se muestra en las fechas elegidas)</label>
+            <div class="row" style="justify-content:flex-start;flex-wrap:wrap;gap:8px"><button class="btn" id="pmSave">Guardar promoción</button><button class="ghost" id="pmDesc">Descargar afiche (para Instagram)</button><button class="ghost" id="pmNueva">Limpiar</button></div>
+            <div class="ok-msg" id="pmOk"></div>
+          </div>
+          <div class="pmprev"><span class="mini">Vista previa</span><div id="pmPrev"></div></div>
+        </div>
+        <h3 class="pmh" style="margin-top:26px">Tus promociones</h3>
+        <div id="pmList"></div>
+      </div>
+
       <div id="a-aj" hidden>
         <h2>Precios y servicios</h2>
         <p class="sub">Precio fijo: solo la primera columna. Rango: llena también "Hasta". Marca "Desde" para mostrar "desde $X". Con 0 se muestra "valor a consultar". Los reportes usan el precio mínimo, o el valor cobrado si lo editas en el calendario.</p>
@@ -922,7 +984,7 @@ function demoCrear(d, origen) {
   if (!forzar && (!pro || !libre(act, d.fecha, a, b, pro) || db.b.includes(d.fecha))) throw new Error('Esa hora ya está tomada. Elige otra.');
   const ids = String(d.ids || '').split(',').filter(String), sv = Object.fromEntries(db.s.map(s => [s.id, s]));
   const r = {id: code(), creada: ymd(new Date()), fecha:d.fecha, ini:d.ini, fin:d.fin, servicios:d.servicios, ids:d.ids, minutos:String(b-a), nombre:d.nombre,
-    telefono: normTel(d.telefono), email:d.email || '', nota:d.nota || '', para: d.para || '', estado:'confirmada', precio: String(ids.reduce((t,i) => t + (+(sv[i]||{}).precio || 0), 0)),
+    telefono: normTel(d.telefono), email:d.email || '', nota:d.nota || '', para: d.para || '', estado:'confirmada', codigo: d.codigo || '', precio: String(ids.reduce((t,i) => t + (+(sv[i]||{}).precio || 0), 0) - (d.codigo ? (calcCodigo(d.codigo, d.fecha, ids) || {}).dcto || 0 : 0)),
     pago: d.pago === 'pagado' ? 'pagado' : d.pago === 'transferencia' ? 'transferencia por confirmar' : 'en salón', origen, profesional: pro};
   db.r.push(r);
   const cuando = fLarga(r.fecha) + ' a las ' + r.ini;
@@ -948,7 +1010,7 @@ function demoClientes() {
 function demo(action, d) {
   const db = load(), act = db.r.filter(r => ACT.includes(r.estado)), find = () => db.r.find(r => r.id === d.id);
   switch (action) {
-    case 'config': return {ok:true, servicios: db.s.filter(s => s.activo !== false), transferencia: db.k.transferencia, profesionales: demoPros(db).filter(p => p.activa).map(p => p.n)};
+    case 'config': return {ok:true, promos: (db.pm || []).filter(promoVigente), servicios: db.s.filter(s => s.activo !== false), transferencia: db.k.transferencia, profesionales: demoPros(db).filter(p => p.activa).map(p => p.n)};
     case 'ocupado': return {ok:true, reservas: act.filter(r => r.fecha >= d.desde && r.fecha <= d.hasta).map(r => ({fecha:r.fecha,ini:r.ini,fin:r.fin,profesional:r.profesional})), bloqueos: db.b, libres: (db.bl || []).map(l => ({fecha: l.fecha, pro: l.pro}))};
     case 'espera': { if (normTel(d.telefono).length !== 9 || !d.nombre) throw new Error('Faltan nombre o teléfono (9 dígitos)');
       const e1 = {id: 'E' + code().slice(0,5), creado: ahoraTxt(), fecha: d.fecha, nombre: d.nombre, telefono: normTel(d.telefono), servicios: d.servicios, profesional: d.profesional || '', estado: 'esperando'};
@@ -992,6 +1054,10 @@ function demo(action, d) {
       while (f <= h) { if (!d.profesional) { if (!db.b.includes(f)) db.b.push(f); } else if (!(db.bl ||= []).some(l => l.fecha === f && l.pro === d.profesional)) db.bl.push({fecha: f, pro: d.profesional, motivo: d.motivo || ''}); f = addDays(f, 1); }
       save(); return {ok:true}; }
     case 'desbloquear': if (!d.profesional) db.b = db.b.filter(f => f !== d.fecha); else db.bl = (db.bl || []).filter(l => !(l.fecha === d.fecha && l.pro === d.profesional)); save(); return {ok:true};
+    case 'admin_promos': return {ok:true, promos: db.pm || []};
+    case 'guardar_promo': { const x = {...d.promo, codigo: String(d.promo.codigo || '').toUpperCase()}; db.pm ||= []; const i = db.pm.findIndex(y => y.id === x.id), prev = i >= 0 ? db.pm[i] : {};
+      x.id ||= 'P' + code().slice(0,5); x.foto = d.quitarFoto ? '' : d.foto || prev.foto || ''; if (i >= 0) db.pm[i] = x; else db.pm.push(x); save(); return {ok:true, promos: db.pm}; }
+    case 'borrar_promo': db.pm = (db.pm || []).filter(y => y.id !== d.id); save(); return {ok:true, promos: db.pm};
     case 'admin_ficha': { const t = normTel(d.tel), c = demoClientes().find(x => x.telefono === t) || {telefono: t, nombre: ''};
       return {ok:true, cliente: {...c, notas: (db.n || {})[t] || ''}, reservas: db.r.filter(r => r.telefono === t).sort((a,b) => (b.fecha+b.ini).localeCompare(a.fecha+a.ini))}; }
     case 'admin_nota': (db.n ||= {})[normTel(d.tel)] = d.notas; save(); return {ok:true};
@@ -1093,7 +1159,8 @@ function renderSlots() {
 }
 const sumHTML = (asig) => `<div><span>Servicio</span><span>${esc(nombres())}</span></div><div><span>Profesional</span><span>${esc(asig || st.pro || 'Sin preferencia')}</span></div><div><span>Día</span><span>${esc(fLarga(st.fecha))}</span></div>
   <div><span>Hora</span><span>${toHM(st.hora)} – ${toHM(st.hora+total())}</span></div><div><span>Duración aprox.</span><span>${dur(total())}</span></div>
-  ${totalPrecio() ? `<div><span>Valor${esRango([...st.sel]) ? ' desde' : ''}</span><span class="price">${pesos(totalPrecio())}</span></div>` : ''}`;
+  ${(() => { const cc = calcCodigo(st.codigo, st.fecha, [...st.sel]); const tp = totalPrecio(), d = cc && !cc.error ? cc.dcto : 0;
+    return (d ? `<div><span>Descuento ${esc(cc.codigo)}</span><span>−${pesos(d)}</span></div>` : '') + (tp ? `<div><span>Valor${esRango([...st.sel]) ? ' desde' : ''}</span><span class="price">${pesos(tp - d)}</span></div>` : ''); })()}`;
 function renderBar() {
   const n = st.sel.size;
   $('#bar').hidden = st.step === 4 || $('#v-agendar').hidden;
@@ -1150,7 +1217,7 @@ async function confirmar() {
   $('#ferr').textContent = ''; $('#next').disabled = true; $('#next').textContent = 'Agendando…';
   try {
     const r = await call('reservar', {fecha: st.fecha, ini: toHM(st.hora), fin: toHM(st.hora+total()), servicios: nombres(), ids: [...st.sel].join(','),
-      nombre, telefono: tel, email, nota: $('#nota').value.trim(), pago, profesional: st.pro, para}, true);
+      nombre, telefono: tel, email, nota: $('#nota').value.trim(), pago, profesional: st.pro, para, codigo: (calcCodigo(st.codigo, st.fecha, [...st.sel]) || {}).pm ? st.codigo : ''}, true);
     store.set('sdb_tel', tel); store.set('sdb_nom', nombre); $('#mtel').value = tel;
     st.ultima = {id: r.id, tel};
     $('#okt').textContent = (para ? `Listo, quedó la hora de ${para.split(' ')[0]}.` : `Te esperamos, ${nombre.split(' ')[0]}.`) + (email ? ' Te enviamos la confirmación por correo.' : '') + (para ? ' Si necesitas otra hora para alguien más, toca "Agendar otra hora".' : '');
@@ -1216,7 +1283,7 @@ function salir() {
 }
 function aplicarRol() {
   const pro = ad.rol === 'pro';
-  for (const a of ['rep', 'tienda', 'aj']) $(`#atabs [data-a=${a}]`).hidden = pro;
+  for (const a of ['rep', 'tienda', 'promo', 'aj']) $(`#atabs [data-a=${a}]`).hidden = pro;
   $('#aPro').hidden = pro; $('#dBlock').hidden = pro;
   if (pro) ad.pro = ad.perfil;
   $('#yoAv').outerHTML = avatar(ad.perfil).replace('class="av"', 'class="av" id="yoAv"');
@@ -1269,7 +1336,8 @@ setInterval(revisarAvisos, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarAvisos(); });
 function abrirTab(a) {
   $$('#atabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.a === a));
-  for (const k of ['agenda','nueva','rep','cli','tienda','aj']) $('#a-'+k).hidden = k !== a;
+  for (const k of ['agenda','nueva','rep','cli','tienda','promo','aj']) $('#a-'+k).hidden = k !== a;
+  if (a === 'promo') aPromos();
   if (a === 'tienda') aTienda();
   if (a === 'agenda') cargarMes();
   if (a === 'nueva') prepNueva();
@@ -1290,7 +1358,7 @@ async function entrarPanel(desdeLogin) {
   const r = rangoMes(), c = leerCache(r);
   const mostrar = () => { $('#alogin').hidden = true; $('#apanel').hidden = false; $('#soporte').hidden = $('#v-admin').hidden;
     $$('#atabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.a === 'agenda'));
-    for (const k of ['agenda','nueva','rep','cli','tienda','aj']) $('#a-'+k).hidden = k !== 'agenda';
+    for (const k of ['agenda','nueva','rep','cli','tienda','promo','aj']) $('#a-'+k).hidden = k !== 'agenda';
     $('#mesT').textContent = cap(ad.mes.toLocaleDateString('es-CL', {month:'long', year:'numeric'})); };
   if (c && !desdeLogin && c.rol) { if (c.servicios?.length) SERV = c.servicios; if (c.pros?.length) { PROS = c.pros; PROS_TODAS = c.todas || PROS; } ad.rol = c.rol; aplicarRol(); ad.data = {reservas: c.reservas, bloqueos: c.bloqueos, libres: c.libres || [], espera: c.espera || []}; ad.recData = c.reservas; ad.avisos = c.avisos || [];
     mostrar(); renderCal(); renderDia(); actualizarCampana(); estadoCal('Actualizando…'); }
@@ -1335,7 +1403,7 @@ function renderDia() {
   $('#dList').innerHTML = rs.length ? rs.map(x => `<div class="bk st-${x.estado === 'no asistió' ? 'no' : esc(x.estado)}"><div class="h">${esc(x.ini)}</div><div class="t">
     <b style="font-weight:500">${x.para ? esc(x.para) + ' <small class="agendo">(agendó ' + esc(x.nombre) + ')</small>' : esc(x.nombre)}</b><span>${esc(x.servicios)} · hasta ${esc(x.fin)}</span><span style="color:var(--cel3)">Con ${esc(x.profesional || 'sin asignar')}</span>
     <span><a href="${wa(x.telefono)}" target="_blank" rel="noopener">WhatsApp +56 ${esc(x.telefono)}</a>${x.email ? ' · ' + esc(x.email) : ''} · <button class="lnk" data-ficha="${esc(x.telefono)}">Ver ficha</button></span>
-    ${x.nota ? `<span>“${esc(x.nota)}”</span>` : ''}
+    ${x.nota ? `<span>“${esc(x.nota)}”</span>` : ''}${x.codigo ? `<span>🏷 Código ${esc(x.codigo)}</span>` : ''}
     <div>${estChip(x.estado)}${+x.precio ? `<span class="chipst">${pesos(x.precio)}</span>` : ''}${pagoChip(x.pago)}${x.origen === 'salón' ? '<span class="chipst">Agendó el salón</span>' : ''}</div>
     <div class="acts"><button data-val="${esc(x.id)}" data-p="${esc(+x.precio || 0)}">Valor cobrado</button>${x.pago !== 'pagado' ? `<button data-pago="pagado" data-id="${esc(x.id)}">Marcar pagado</button>` : `<button data-pago="en salón" data-id="${esc(x.id)}">Quitar pagado</button>`}
       ${x.estado !== 'asistió' ? `<button data-est="asistió" data-id="${esc(x.id)}">Asistió</button>` : ''}${x.estado !== 'no asistió' ? `<button data-est="no asistió" data-id="${esc(x.id)}">No asistió</button>` : ''}
@@ -1647,9 +1715,9 @@ function pForm(p) {
   $('#pPrev').hidden = !p?.foto; if (p?.foto) $('#pPrev').src = p.foto;
   $('#pErr').textContent = ''; $('#pOk').textContent = '';
 }
-function achicar(file) {
+function achicar(file, max = 900) {
   return new Promise((ok, mal) => { const img = new Image(), url = URL.createObjectURL(file);
-    img.onload = () => { const k = Math.min(1, 900 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
       c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.82)); };
     img.onerror = () => mal(new Error('No se pudo leer la foto')); img.src = url; });
@@ -1710,6 +1778,22 @@ $('#slots').addEventListener('click', e => {
 $('#next').addEventListener('click', () => { if (st.step === 1) paso2(); else if (st.step === 2) { if (st.reag) confirmarCambio(); else go(3); } else if (st.step === 3) confirmar(); });
 $('#back').addEventListener('click', () => { if (st.reag && st.step === 2) return salirCambio(); go(st.step - 1); });
 document.querySelectorAll('input[name=para]').forEach(r => r.addEventListener('change', () => { $('#paraBox').hidden = document.querySelector('input[name=para]:checked').value !== 'otra'; if (!$('#paraBox').hidden) $('#paraNom').focus(); }));
+$('#promoBox').addEventListener('click', e => { const b = e.target.closest('[data-usar]'); if (!b) return; st.codigo = b.dataset.usar; $('#codigo').value = st.codigo;
+  b.textContent = '✓ Código ' + st.codigo + ' listo: elige tu servicio'; b.disabled = true; $('#list').scrollIntoView({behavior: 'smooth', block: 'start'}); });
+$('#codigo').addEventListener('input', () => { st.codigo = $('#codigo').value.trim().toUpperCase(); const cc = calcCodigo(st.codigo, st.fecha, [...st.sel]);
+  $('#codMsg').textContent = !cc ? '' : cc.error ? cc.error : cc.dcto ? `Código aplicado: −${pesos(cc.dcto)}` : 'Código válido.'; $('#codMsg').className = 'mini ' + (cc && cc.error ? 'cod-err' : 'cod-ok');
+  if (st.step === 3) $('#sum').innerHTML = sumHTML(); });
+$('#pmFechas').addEventListener('click', e => { const b = e.target.closest('[data-fi]'); if (!b) return; const i = +b.dataset.fi;
+  if (i < 0) return nuevaPromo(); const f = FECHAS_IMP[i], [d1, d2] = f.f(); nuevaPromo({tema: f.k, titulo: f.t, texto: f.x, codigo: f.c, tipo: 'pct', valor: f.v, desde: d1, hasta: d2}); $('#pmTit').focus(); });
+for (const id of ['pmTit', 'pmTxt', 'pmCod', 'pmTipo', 'pmVal', 'pmAplica', 'pmDesde', 'pmHasta', 'pmTema']) { $('#' + id).addEventListener('input', previewPromo); $('#' + id).addEventListener('change', previewPromo); }
+document.querySelectorAll('input[name=pmModo]').forEach(r => r.addEventListener('change', previewPromo));
+$('#pmFoto').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; pf.nuevaFoto = await achicar(f, 1200); pf.quitarFoto = false; previewPromo(); });
+$('#pmSave').addEventListener('click', guardarPromo);
+$('#pmDesc').addEventListener('click', descargarAfiche);
+$('#pmNueva').addEventListener('click', () => nuevaPromo());
+$('#pmList').addEventListener('click', async e => { const ed = e.target.closest('[data-pmedit]'), del = e.target.closest('[data-pmdel]');
+  if (ed) { const p = ad.promos.find(x => x.id === ed.dataset.pmedit); nuevaPromo({...p, modo: p.foto ? 'subir' : 'generar'}); $('#pmTit').scrollIntoView({behavior: 'smooth', block: 'center'}); }
+  if (del) { if (!confirm('¿Borrar esta promoción?')) return; try { const x = await adm('borrar_promo', {id: del.dataset.pmdel}); ad.promos = x.promos; PROMOS = x.promos.filter(promoVigente); renderPromosCliente(); aPromos(); } catch(err) { alertBox(err.message); } } });
 $('#reagBan').addEventListener('click', e => { if (e.target.closest('#reagNo')) salirCambio(); });
 $('#slots').addEventListener('click', async e => { const b = e.target.closest('#espGo'); if (!b) return;
   const nombre = $('#espNom').value.trim(), tel = $('#espTel').value.trim();
@@ -1856,7 +1940,165 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 /* ---------- Inicio ---------- */
 $('#tel').value = store.get('sdb_tel') || ''; $('#nombre').value = store.get('sdb_nom') || ''; $('#mtel').value = store.get('sdb_tel') || '';
 renderList(); go(1);
-call('config').then(c => { if (c.servicios?.length) SERV = c.servicios; TRANSF = c.transferencia || ''; if (c.profesionales?.length) { PROS = c.profesionales; PROS_TODAS = [...new Set([...PROS_TODAS, ...PROS])]; if (!$('#perfiles').hidden && !$('#alogin').hidden) renderPerfiles(); } renderList(); renderBar(); }).catch(() => {});
+/* ================= PROMOCIONES Y AFICHES ================= */
+let PROMOS = [];
+const TEMAS = {
+  general:     {n: 'Salón (celeste)',  bg: ['#e9fafb', '#9fe0e4'], ink: '#14262b', acc: '#1f9aa3', deco: 'brillos'},
+  sanvalentin: {n: 'San Valentín',     bg: ['#ffe3ea', '#f58aa5'], ink: '#4a0f22', acc: '#c8204f', deco: 'corazones'},
+  mujer:       {n: 'Día de la Mujer',  bg: ['#efe3ff', '#b796ee'], ink: '#2c1450', acc: '#7a3fd0', deco: 'flores'},
+  clases:      {n: 'Vuelta a clases',  bg: ['#fff4d6', '#ffcf6a'], ink: '#3a2a05', acc: '#d9822b', deco: 'brillos'},
+  madre:       {n: 'Día de la Madre',  bg: ['#fff0ea', '#f7b3a1'], ink: '#4d1d12', acc: '#d0573d', deco: 'flores'},
+  patrias:     {n: 'Fiestas Patrias',  bg: ['#ffffff', '#dfe8ff'], ink: '#0b2a6b', acc: '#d52b1e', deco: 'patrias'},
+  blackfriday: {n: 'Black Friday',     bg: ['#1b1b1b', '#000000'], ink: '#ffffff', acc: '#e3b95b', deco: 'brillos', dark: true},
+  graduacion:  {n: 'Graduaciones',     bg: ['#13224a', '#0a1430'], ink: '#ffffff', acc: '#e8c26a', deco: 'confeti', dark: true},
+  navidad:     {n: 'Navidad',          bg: ['#0f5132', '#0a3622'], ink: '#ffffff', acc: '#f2c14e', deco: 'navidad', dark: true},
+  anonuevo:    {n: 'Año Nuevo',        bg: ['#141a3a', '#06081a'], ink: '#ffffff', acc: '#f0c75e', deco: 'confeti', dark: true},
+  verano:      {n: 'Verano',           bg: ['#d9fbff', '#5fd3e6'], ink: '#073b4c', acc: '#ff8a3d', deco: 'sol'},
+};
+// Fechas importantes: precargan tema, textos, código y fechas (próxima vez que ocurren)
+function proximaFecha(mes, dia) { const h = new Date(), y = h.getFullYear(); let f = new Date(y, mes - 1, dia); if (f < new Date(y, h.getMonth(), h.getDate())) f = new Date(y + 1, mes - 1, dia); return f; }
+function segundoDomingoMayo(y) { const d = new Date(y, 4, 1); const off = (7 - d.getDay()) % 7; return new Date(y, 4, 1 + off + 7); }
+const FECHAS_IMP = [
+  {k: 'sanvalentin', n: 'San Valentín', f: () => { const f = proximaFecha(2, 14); return [addDays(ymd(f), -10), ymd(f)]; }, t: 'San Valentín', x: 'Regálate (o regala) un cambio de look', c: 'AMOR15', v: 15},
+  {k: 'mujer', n: 'Día de la Mujer', f: () => { const f = proximaFecha(3, 8); return [addDays(ymd(f), -5), addDays(ymd(f), 2)]; }, t: 'Día de la Mujer', x: 'Esta semana es para ti: date ese gusto', c: 'MUJER15', v: 15},
+  {k: 'clases', n: 'Vuelta a clases', f: () => { const f = proximaFecha(2, 20); return [ymd(f), addDays(ymd(f), 17)]; }, t: 'Vuelta a clases', x: 'Cortes para niñas y niños listos para el colegio', c: 'CLASES10', v: 10},
+  {k: 'madre', n: 'Día de la Madre', f: () => { const h = new Date(); let f = segundoDomingoMayo(h.getFullYear()); if (f < h) f = segundoDomingoMayo(h.getFullYear() + 1); return [addDays(ymd(f), -10), ymd(f)]; }, t: 'Día de la Madre', x: 'Regálale a mamá un momento solo para ella', c: 'MAMA15', v: 15},
+  {k: 'patrias', n: 'Fiestas Patrias', f: () => { const f = proximaFecha(9, 18); return [addDays(ymd(f), -12), addDays(ymd(f), -1)]; }, t: '¡Felices Fiestas Patrias!', x: 'Llega impecable a celebrar el dieciocho', c: 'DIECIOCHO', v: 10},
+  {k: 'blackfriday', n: 'Black Friday', f: () => { const y = new Date().getFullYear(); const nov = new Date(y, 10, 1); let bf = new Date(y, 10, 1 + ((4 - nov.getDay() + 7) % 7) + 22); if (bf < new Date()) { const n2 = new Date(y + 1, 10, 1); bf = new Date(y + 1, 10, 1 + ((4 - n2.getDay() + 7) % 7) + 22); } return [ymd(bf), addDays(ymd(bf), 3)]; }, t: 'Black Friday', x: 'Solo por estos días, aprovecha', c: 'BLACK20', v: 20},
+  {k: 'graduacion', n: 'Graduaciones', f: () => { const f = proximaFecha(11, 25); return [ymd(f), addDays(ymd(f), 25)]; }, t: 'Temporada de graduaciones', x: 'Peinados y maquillaje para tu gran día', c: 'GRADUACION', v: 10},
+  {k: 'navidad', n: 'Navidad', f: () => { const f = proximaFecha(12, 24); return [addDays(ymd(f), -20), ymd(f)]; }, t: 'Navidad en Secretos', x: 'Luce radiante estas fiestas', c: 'NAVIDAD15', v: 15},
+  {k: 'anonuevo', n: 'Año Nuevo', f: () => { const f = proximaFecha(12, 31); return [addDays(ymd(f), -5), ymd(f)]; }, t: '¡Feliz Año Nuevo!', x: 'Empieza el año con un look nuevo', c: 'NUEVO2027', v: 15},
+  {k: 'verano', n: 'Verano', f: () => { const f = proximaFecha(1, 5); return [ymd(f), addDays(ymd(f), 50)]; }, t: 'Promo de verano', x: 'Pelo sano, suave y con brillo bajo el sol', c: 'VERANO10', v: 10},
+];
+const promoVigente = p => { const h = ymd(new Date()); return p.activa !== false && p.desde <= h && p.hasta >= h; };
+const ofertaTxt = p => p.tipo === 'pct' && +p.valor ? `${+p.valor}% DCTO` : p.tipo === 'monto' && +p.valor ? `${pesos(p.valor)} DCTO` : '';
+const fechaCorta = f => { const d = parseYmd(f); return d.getDate() + ' de ' + d.toLocaleDateString('es-CL', {month: 'long'}); };
+const vigenciaTxt = p => p.desde === p.hasta ? 'Válido el ' + fechaCorta(p.desde) : 'Válido del ' + fechaCorta(p.desde) + ' al ' + fechaCorta(p.hasta);
+function partir(t, max) { const out = []; let l = ''; for (const w of String(t || '').split(/\s+/)) { if ((l + ' ' + w).trim().length > max && l) { out.push(l); l = w; } else l = (l + ' ' + w).trim(); } if (l) out.push(l); return out; }
+const xe = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function rnd(seed) { let s = seed; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
+function decoSVG(tipo, T) {
+  const r = rnd(7), a = T.acc, out = [];
+  const estrella = (x, y, k, c) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-20 L5-6 20-6 8 3 12 18 0 9-12 18-8 3-20-6-5-6Z" fill="${c}"/>`;
+  const brillo = (x, y, k, c) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-24Q0 0 24 0Q0 0 0 24Q0 0-24 0Q0 0 0-24Z" fill="${c}"/>`;
+  const corazon = (x, y, k, c, rot) => `<path transform="translate(${x} ${y}) rotate(${rot}) scale(${k})" d="M0 18C-30-6-22-30-8-30C-2-30 0-24 0-22C0-24 2-30 8-30C22-30 30-6 0 18Z" fill="${c}"/>`;
+  const flor = (x, y, k, c) => `<g transform="translate(${x} ${y}) scale(${k})">${[0, 72, 144, 216, 288].map(g => `<ellipse rx="11" ry="22" cy="-18" transform="rotate(${g})" fill="${c}" opacity=".9"/>`).join('')}<circle r="9" fill="#ffd36e"/></g>`;
+  // adornos solo en el marco: no tapan el texto ni el logo
+  const borde = (fn, n) => { for (let i = 0; i < n; i++) { const lado = i % 4, t = r(); let x, y;
+    if (lado === 0) { x = 40 + t * 1000; y = 36 + r() * 40; if (x > 380 && x < 700) x = x < 540 ? 380 - r() * 80 : 700 + r() * 80; }
+    else if (lado === 2) { x = 40 + t * 1000; y = 1214 + r() * 30; }
+    else { x = lado === 1 ? 1040 - r() * 26 : 40 + r() * 26; y = 150 + t * 1000; }
+    out.push(fn(x, y, .6 + r() * .8, i)); } };
+  if (tipo === 'brillos') borde((x, y, k) => brillo(x, y, k, T.dark ? a : '#ffffff'), 18);
+  if (tipo === 'corazones') borde((x, y, k, i) => corazon(x, y, k * 1.2, i % 3 ? a : '#ffffff', r() * 40 - 20), 20);
+  if (tipo === 'flores') borde((x, y, k, i) => flor(x, y, k * 1.1, i % 2 ? a : '#ffffff'), 16);
+  if (tipo === 'navidad') borde((x, y, k, i) => i % 3 === 0 ? `<circle cx="${x}" cy="${y}" r="${12 * k}" fill="#c0392b"/><rect x="${x - 5}" y="${y - 12 * k - 7}" width="10" height="8" fill="${a}"/>` : estrella(x, y, k, i % 2 ? a : '#ffffff'), 22);
+  if (tipo === 'confeti') for (let i = 0; i < 70; i++) { const x = r() * 1080, y = r() < .5 ? r() * 200 : 1150 + r() * 200; out.push(`<rect x="${x}" y="${y}" width="${8 + r() * 14}" height="${4 + r() * 6}" rx="2" transform="rotate(${r() * 180} ${x} ${y})" fill="${[a, '#ffffff', '#ff7aa2', '#7ad7f0'][i % 4]}" opacity=".9"/>`); }
+  if (tipo === 'patrias') out.push(`<rect width="1080" height="70" fill="#0b2a6b"/><rect y="70" width="1080" height="18" fill="#ffffff"/><rect y="88" width="1080" height="22" fill="#d52b1e"/><rect y="1240" width="1080" height="22" fill="#d52b1e"/><rect y="1262" width="1080" height="18" fill="#ffffff"/><rect y="1280" width="1080" height="70" fill="#0b2a6b"/>${estrella(1000, 180, 1.8, '#0b2a6b')}${estrella(80, 180, 1.4, '#d52b1e')}`);
+  if (tipo === 'sol') out.push(`<g transform="translate(940 150)">${Array.from({length: 12}, (_, i) => `<rect x="-6" y="-150" width="12" height="44" rx="6" fill="#ffb347" transform="rotate(${i * 30})"/>`).join('')}<circle r="90" fill="#ffc94d"/></g><path d="M0 1230 Q270 1180 540 1230 T1080 1230 V1350 H0Z" fill="#ffffff" opacity=".55"/><path d="M0 1270 Q270 1220 540 1270 T1080 1270 V1350 H0Z" fill="#ffffff" opacity=".7"/>`);
+  return out.join('');
+}
+let POSTER_N = 0;
+function posterSVG(p) {
+  const u = 'p' + (++POSTER_N);
+  const T = TEMAS[p.tema] || TEMAS.general, of = ofertaTxt(p), tit = partir(p.titulo || 'Promoción', 20).slice(0, 2), txt = partir(p.texto, 32).slice(0, 3);
+  // se arma el bloque y luego se centra entre el logo y el pie
+  const B = []; let y = 0;
+  tit.forEach(l => { y += 84; B.push([y, `font-family="Federo, Georgia, serif" font-size="74" fill="${T.ink}"`, l]); });
+  if (of) { y += of.length > 9 ? 150 : 175; B.push([y, `font-family="Federo, Georgia, serif" font-size="${of.length > 9 ? 116 : 150}" fill="${T.acc}" font-weight="700"`, of]); y += 20; }
+  if (txt.length) { y += 30; txt.forEach(l => { y += 54; B.push([y, `font-family="Jost, Helvetica, Arial, sans-serif" font-size="40" fill="${T.ink}" opacity=".9"`, l]); }); }
+  let pill = null; if (p.codigo) { y += 96; pill = y; y += 30; }
+  if (p.desde && p.hasta) { y += 62; B.push([y, `font-family="Jost, Helvetica, Arial, sans-serif" font-size="32" fill="${T.ink}" opacity=".8"`, vigenciaTxt(p) + (p.aplica ? ' · solo ' + p.aplica : '')]); }
+  const top0 = 350, bot0 = p.tema === 'patrias' ? 1150 : 1190, off = top0 + Math.max(0, (bot0 - top0 - y) / 2);
+  const L = B.map(([yy, at, t]) => `<text x="540" y="${Math.round(off + yy)}" text-anchor="middle" ${at}>${xe(t)}</text>`);
+  if (pill != null) { const w = Math.max(360, 300 + String(p.codigo).length * 26), yy = Math.round(off + pill);
+    L.push(`<rect x="${540 - w / 2}" y="${yy - 58}" width="${w}" height="84" rx="42" fill="${T.dark ? '#ffffff' : T.ink}"/><text x="540" y="${yy - 3}" font-family="Jost, Helvetica, Arial, sans-serif" font-size="38" fill="${T.dark ? '#111' : '#fff'}" text-anchor="middle">Código: <tspan font-weight="700" letter-spacing="2">${xe(p.codigo)}</tspan></text>`); }
+  const fy = p.tema === 'patrias' ? 1196 : 1290;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350"><defs><linearGradient id="${u}g" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="${T.bg[0]}"/><stop offset="1" stop-color="${T.bg[1]}"/></linearGradient><clipPath id="${u}c"><circle cx="540" cy="200" r="118"/></clipPath></defs>
+<rect width="1080" height="1350" fill="url(#${u}g)"/>${decoSVG(T.deco, T)}
+<circle cx="540" cy="200" r="130" fill="#ffffff"/><circle cx="540" cy="200" r="130" fill="none" stroke="${T.acc}" stroke-width="8"/>${IMG.logo ? `<image href="${IMG.logo}" x="422" y="82" width="236" height="236" clip-path="url(#${u}c)" preserveAspectRatio="xMidYMid meet"/>` : ''}
+${L.join('')}
+<text x="540" y="${fy}" font-family="Jost, Helvetica, Arial, sans-serif" font-size="28" fill="${T.ink}" text-anchor="middle" opacity=".8">Agenda en la app · Arturo Prat 175, Illapel</text><text x="540" y="${fy + 36}" font-family="Jost, Helvetica, Arial, sans-serif" font-size="26" fill="${T.ink}" text-anchor="middle" opacity=".7">@salon_secretosdebelleza</text></svg>`;
+}
+const posterHTML = p => p.foto ? `<img src="${esc(p.foto)}" alt="${esc(p.titulo)}" loading="lazy">` : posterSVG(p);
+// Descuento que se verá en el resumen (el servidor lo vuelve a calcular al guardar)
+function calcCodigo(cod, fecha, ids) {
+  const c = String(cod || '').trim().toUpperCase(); if (!c) return null;
+  const pm = PROMOS.find(x => x.codigo && x.codigo.toUpperCase() === c && x.activa !== false);
+  if (!pm) return {error: 'Ese código no existe o ya terminó.'};
+  if (fecha && (fecha < pm.desde || fecha > pm.hasta)) return {error: `El código ${c} vale para horas entre el ${fechaCorta(pm.desde)} y el ${fechaCorta(pm.hasta)}.`};
+  const sv = ids.map(id => SERV.find(s => s.id === id)).filter(Boolean), ap = s => !pm.aplica || s.c === pm.aplica;
+  if (sv.length && !sv.some(ap)) return {error: `El código ${c} es solo para ${pm.aplica}.`};
+  const afecto = sv.filter(ap).reduce((t, s) => t + (+s.precio || 0), 0);
+  const dcto = pm.tipo === 'pct' ? Math.round(afecto * Math.min(100, +pm.valor) / 100) : pm.tipo === 'monto' ? Math.min(afecto, +pm.valor) : 0;
+  return {pm, dcto, codigo: c};
+}
+// ---- Clienta: afiches vigentes arriba de los servicios ----
+function renderPromosCliente() {
+  const box = $('#promoBox'); if (!box) return;
+  const vs = PROMOS.filter(promoVigente);
+  box.hidden = !vs.length || !!st.reag;
+  box.innerHTML = vs.map(p => `<article class="promo"><div class="pimg">${posterHTML(p)}</div>
+    ${p.codigo ? `<button class="btn small" data-usar="${esc(p.codigo)}">Usar código ${esc(p.codigo)}</button>` : ''}</article>`).join('');
+}
+// ---- Panel: sección Promociones ----
+const pf = {};
+function nuevaPromo(base = {}) {
+  Object.assign(pf, {id: '', titulo: '', texto: '', codigo: '', tipo: 'pct', valor: 10, aplica: '', desde: ymd(new Date()), hasta: addDays(ymd(new Date()), 14), tema: 'general', activa: true, foto: '', modo: 'generar', nuevaFoto: '', quitarFoto: false}, base);
+  pintarFormPromo();
+}
+function pintarFormPromo() {
+  const cats = [...new Set(SERV.map(s => s.c))];
+  $('#pmTema').innerHTML = Object.entries(TEMAS).map(([k, t]) => `<option value="${k}">${esc(t.n)}</option>`).join('');
+  $('#pmAplica').innerHTML = `<option value="">Todos los servicios</option>` + cats.map(c => `<option>${esc(c)}</option>`).join('');
+  for (const [k, id] of [['titulo', 'pmTit'], ['texto', 'pmTxt'], ['codigo', 'pmCod'], ['tipo', 'pmTipo'], ['valor', 'pmVal'], ['aplica', 'pmAplica'], ['desde', 'pmDesde'], ['hasta', 'pmHasta'], ['tema', 'pmTema']]) $('#' + id).value = pf[k] ?? '';
+  $('#pmActiva').checked = pf.activa !== false;
+  document.querySelector(`input[name=pmModo][value=${pf.foto || pf.nuevaFoto ? 'subir' : pf.modo}]`).checked = true;
+  $('#pmTitulo').textContent = pf.id ? 'Editar promoción' : 'Nueva promoción'; $('#pmOk').textContent = '';
+  previewPromo();
+}
+function leerFormPromo() {
+  Object.assign(pf, {titulo: $('#pmTit').value.trim(), texto: $('#pmTxt').value.trim(), codigo: $('#pmCod').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ''), tipo: $('#pmTipo').value,
+    valor: +$('#pmVal').value || 0, aplica: $('#pmAplica').value, desde: $('#pmDesde').value, hasta: $('#pmHasta').value, tema: $('#pmTema').value, activa: $('#pmActiva').checked,
+    modo: document.querySelector('input[name=pmModo]:checked').value});
+}
+function previewPromo() {
+  leerFormPromo();
+  const subir = pf.modo === 'subir', img = pf.nuevaFoto || (!pf.quitarFoto && pf.foto);
+  $('#pmTemaBox').hidden = subir; $('#pmFotoBox').hidden = !subir; $('#pmVal').disabled = !pf.tipo; $('#pmValLab').textContent = pf.tipo === 'monto' ? 'Monto ($)' : 'Porcentaje (%)';
+  $('#pmPrev').innerHTML = subir && img ? `<img src="${esc(img)}" alt="">` : subir ? '<p class="mini" style="padding:40px 16px;text-align:center">Sube la imagen de tu afiche (por ejemplo, uno hecho en Canva).</p>' : posterSVG(pf);
+  $('#pmDesc').hidden = subir;
+}
+async function aPromos() {
+  try { const x = await adm('admin_promos'); ad.promos = x.promos; } catch(e) { ad.promos = ad.promos || []; }
+  const h = ymd(new Date()), est = p => p.activa === false ? ['Pausada', 'off'] : p.hasta < h ? ['Terminada', 'off'] : p.desde > h ? ['Programada', 'prog'] : ['Activa', 'on'];
+  $('#pmList').innerHTML = ad.promos.length ? ad.promos.slice().sort((a, b) => b.desde.localeCompare(a.desde)).map(p => { const [e, c] = est(p);
+    return `<div class="pmcard"><div class="pmthumb">${posterHTML(p)}</div><div class="pmi"><b>${esc(p.titulo)}</b><small>${esc(fCorta(p.desde))} → ${esc(fCorta(p.hasta))}${p.codigo ? ' · ' + esc(p.codigo) : ''}${ofertaTxt(p) ? ' · ' + esc(ofertaTxt(p)) : ''}</small>
+      <span class="pmest ${c}">${e}</span><div class="acts"><button data-pmedit="${esc(p.id)}">Editar</button><button data-pmdel="${esc(p.id)}">Borrar</button></div></div></div>`; }).join('')
+    : '<p class="mini">Todavía no hay promociones. Elige una fecha importante arriba o crea una desde cero.</p>';
+  $('#pmFechas').innerHTML = FECHAS_IMP.map((f, i) => `<button class="chip" data-fi="${i}">${esc(f.n)}</button>`).join('') + `<button class="chip" data-fi="-1">Otra (en blanco)</button>`;
+  if (!pf.desde) nuevaPromo();
+}
+async function guardarPromo() {
+  leerFormPromo();
+  if (!pf.titulo) { $('#pmOk').textContent = 'Ponle un título.'; return; }
+  if (!pf.desde || !pf.hasta || pf.hasta < pf.desde) { $('#pmOk').textContent = 'Revisa las fechas.'; return; }
+  if (pf.tipo && !pf.valor) { $('#pmOk').textContent = 'Indica el descuento o elige "Sin descuento".'; return; }
+  if (pf.modo === 'subir' && !pf.nuevaFoto && !pf.foto) { $('#pmOk').textContent = 'Sube la imagen o elige "Generar afiche".'; return; }
+  const b = $('#pmSave'); b.disabled = true; $('#pmOk').textContent = 'Guardando…';
+  try { const x = await adm('guardar_promo', {promo: {id: pf.id, titulo: pf.titulo, texto: pf.texto, codigo: pf.codigo, tipo: pf.tipo, valor: pf.valor, aplica: pf.aplica, desde: pf.desde, hasta: pf.hasta, tema: pf.tema, activa: pf.activa},
+      foto: pf.modo === 'subir' ? pf.nuevaFoto : '', quitarFoto: pf.modo === 'generar' && !!pf.foto});
+    ad.promos = x.promos; PROMOS = x.promos.filter(promoVigente); renderPromosCliente(); nuevaPromo(); await aPromos(); $('#pmOk').textContent = 'Promoción guardada. Ya se ve en la app en las fechas que elegiste.';
+  } catch(e) { $('#pmOk').textContent = e.message; } finally { b.disabled = false; }
+}
+async function descargarAfiche() {
+  leerFormPromo();
+  const svg = posterSVG(pf), img = new Image(), c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
+  img.onload = () => { c.getContext('2d').drawImage(img, 0, 0); const a = document.createElement('a'); a.download = 'afiche-' + (pf.codigo || pf.tema) + '.png'; a.href = c.toDataURL('image/png'); a.click(); };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+call('config').then(c => { PROMOS = (c.promos || []).filter(promoVigente); renderPromosCliente(); if (c.servicios?.length) SERV = c.servicios; TRANSF = c.transferencia || ''; if (c.profesionales?.length) { PROS = c.profesionales; PROS_TODAS = [...new Set([...PROS_TODAS, ...PROS])]; if (!$('#perfiles').hidden && !$('#alogin').hidden) renderPerfiles(); } renderList(); renderBar(); }).catch(() => {});
 if (location.hash === '#salon') vista('admin');
 }
 </script>
