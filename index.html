@@ -325,6 +325,43 @@ body.adm .top{padding-bottom:0}
 @media(max-width:560px){.prow{grid-template-columns:auto 1fr}.prow label:not(.chk),.prow>.mini{grid-column:2}.prow .chk{grid-column:2;min-height:0}}
 @media(max-width:520px){.rec{flex-direction:column;align-items:flex-start}}
 #sBody select[data-k=ult]{min-width:170px;min-height:44px;font-size:14px}
+/* ---- cambiar hora ---- */
+.reagban{background:var(--soft);border:1px solid var(--cel3);border-radius:14px;padding:12px 14px;margin-bottom:12px;line-height:1.45}
+.reagban .lnk{margin-left:6px}
+.mbtns{display:flex;flex-direction:column;gap:6px;align-items:stretch;flex:none}
+/* ---- lista de espera ---- */
+.espera{margin:16px 0 4px;border:1px dashed var(--line);border-radius:14px;padding:10px 14px;background:var(--card)}
+.espera summary{cursor:pointer;font-weight:500;color:var(--ink)}
+.espf{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.espf input{flex:1 1 160px}
+.esph{font:500 16px Jost,sans-serif;margin:16px 0 6px}
+.esprow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:8px}
+.esprow small{display:block;color:var(--mute);font-size:13px}
+.esprow .acts{display:flex;gap:6px;flex-wrap:wrap}
+.esprow a.ghost{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
+/* ---- bloqueos ---- */
+.dbloq{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--card)}
+.dbloq summary{cursor:pointer;font-weight:500}
+.dbloqf{display:grid;gap:10px;margin-top:10px}
+.dbloqf label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.dbloqf button{justify-self:start}
+.bloqrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;margin-top:8px;border-radius:12px;background:var(--soft)}
+.cd .mk{font-style:normal;font-size:11px;margin-left:3px}
+/* ---- ficha ---- */
+.ficha{width:min(640px,94vw);max-height:88vh;border:1px solid var(--line);border-radius:20px;background:var(--bg);color:var(--ink);padding:18px}
+.ficha::backdrop{background:rgba(0,0,0,.5)}
+.fhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.fhead h3{font:400 26px Federo,serif;margin:0 0 2px}
+.fhead a{color:var(--cel3);font-size:14px}
+.fk{margin:14px 0}
+.flab{display:block;font-weight:500;margin-bottom:6px}
+.ficha textarea{width:100%;min-height:110px}
+.ficha h4{font:500 16px Jost,sans-serif;margin:18px 0 8px}
+.fh{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.fh .d{flex:none;width:64px;font-weight:500}
+.fh .d small,.fh .t small{display:block;color:var(--mute);font-size:12px;font-weight:400}
+.fh .t{flex:1}
+.fh .t b{font-weight:500}
 </style>
 <body>
 <div class="top">
@@ -364,6 +401,7 @@ body.adm .top{padding-bottom:0}
     </div>
 
     <div id="s2" hidden>
+      <div class="reagban" id="reagBan" hidden></div>
       <h2>Elige día y hora</h2>
       <p class="sub" id="s2sub"></p>
       <div class="period" style="margin-top:0">¿Con quién te quieres atender?</div>
@@ -529,12 +567,33 @@ body.adm .top{padding-bottom:0}
             <div id="dList"></div>
             <div class="row" style="justify-content:flex-start">
               <button class="btn small" id="dNueva">+ Agendar este día</button>
-              <button class="ghost small" id="dBlock"></button>
             </div>
+            <div id="dEspera"></div>
+            <details class="dbloq" id="dBloqBox">
+              <summary>Cerrar el día o dar día libre</summary>
+              <div class="dbloqf">
+                <label>¿Quién no atiende?<select id="dbPro"></select></label>
+                <label>Hasta (opcional)<input type="date" id="dbHasta"></label>
+                <label>Motivo (opcional)<input id="dbMotivo" placeholder="Ej: vacaciones, feriado" maxlength="80"></label>
+                <button class="ghost small" id="dBlock">Bloquear</button>
+              </div>
+            </details>
+            <div id="dBloqs"></div>
             <div id="wList"></div>
           </div>
         </div>
       </div>
+
+      <!-- Ficha de clienta -->
+      <dialog id="ficha" class="ficha" aria-labelledby="fNom">
+        <div class="fhead"><div><h3 id="fNom"></h3><a id="fTel" target="_blank" rel="noopener"></a></div><button class="ghost small" id="fCerrar" aria-label="Cerrar ficha">Cerrar</button></div>
+        <div class="kpis fk" id="fKpi"></div>
+        <label for="fNotas" class="flab">Notas y fórmula de color</label>
+        <textarea id="fNotas" rows="5" placeholder="Ej: Tintura 6.1 + 7.0 (1:1), oxidante 20 vol, 35 min. Alérgica a… Prefiere…"></textarea>
+        <div class="row" style="justify-content:flex-start;margin-top:8px"><button class="btn small" id="fGuardar">Guardar notas</button><span class="ok-msg" id="fOk"></span></div>
+        <h4>Historial</h4>
+        <div id="fHist"></div>
+      </dialog>
 
       <!-- Agendar clienta -->
       <div id="a-nueva" hidden style="max-width:640px">
@@ -682,7 +741,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbwv5esrdvFLJ0vJsLc7-HDG
 let PROS = ['Macarena Olivares', 'María Fernanda Trigo', 'Margarita Cortés'];   // Profesionales activas (las reales vienen de la planilla)
 let PROS_TODAS = [...PROS];   // incluye las desactivadas (para reportes)
 const DUENA = 'Macarena Olivares';
-const PERMITIDO_PRO = ['login', 'admin_inicio', 'admin_rango', 'avisos', 'clientes', 'admin_reservar', 'admin_estado', 'admin_pago', 'admin_precio'];
+const PERMITIDO_PRO = ['login', 'admin_inicio', 'admin_rango', 'avisos', 'clientes', 'admin_ficha', 'admin_nota', 'admin_espera', 'admin_reservar', 'admin_estado', 'admin_pago', 'admin_precio'];
 const corto = p => p.split(' ').slice(0, p.startsWith('María') ? 2 : 1).join(' ');
 const PASO = 30;               // Cada cuántos minutos se ofrecen horas
 const DIAS_ADELANTE = 30;      // Hasta cuántos días se puede agendar
@@ -715,7 +774,7 @@ let SERV = [ // valores iniciales; los reales vienen de la planilla (Panel > Pre
   {id:"base_varon",n:"Base varón",c:"Tratamientos",min:120,precio:45000,max:75000,desde:false,pros:["Macarena Olivares", "María Fernanda Trigo"]},
   {id:"base_dama",n:"Base damas",c:"Tratamientos",min:180,precio:60000,max:90000,desde:false,pros:["Macarena Olivares", "María Fernanda Trigo"]},
   {id:"masajes",n:"Masaje de hidratación",c:"Tratamientos",min:45,precio:25000,max:49900,desde:false,pros:[]},
-  {id:"masaje_relax",n:"Masaje de relajación",c:"Tratamientos",min:45,precio:25000,max:49900,desde:false,pros:[]},
+  {id:"masaje_relax",n:"Masaje de relajación capilar",c:"Tratamientos",min:45,precio:25000,max:49900,desde:false,pros:[]},
   {id:"peinados",n:"Peinados",c:"Peinado y maquillaje",min:60,precio:20000,max:45000,desde:false,pros:["Macarena Olivares", "María Fernanda Trigo"]},
   {id:"brushing",n:"Lavado + brushing",c:"Peinado y maquillaje",min:45,precio:15000,max:35000,desde:false,pros:["Macarena Olivares", "María Fernanda Trigo"]},
   {id:"planchado",n:"Lavado + planchado",c:"Peinado y maquillaje",min:45,precio:15000,max:35000,desde:false,pros:["Macarena Olivares", "María Fernanda Trigo"]},
@@ -813,7 +872,8 @@ function demoCrear(d, origen) {
   const forzar = origen === 'salón' && d.forzar, perm = permitidas(String(d.ids || '').split(',').filter(String));
   if (!perm.length) throw new Error('Ninguna profesional hace todos esos servicios juntos. Agéndalos por separado.');
   if (d.profesional && !perm.includes(d.profesional)) throw new Error(d.profesional + ' no realiza ese servicio.');
-  const pro = d.profesional || perm.find(p => libre(act, d.fecha, a, b, p)) || (forzar ? perm[0] : '');
+  const pro = d.profesional || perm.find(p => libre(act, d.fecha, a, b, p) && !(db.bl || []).some(l => l.fecha === d.fecha && l.pro === p)) || (forzar ? perm[0] : '');
+  if (!forzar && (db.bl || []).some(l => l.fecha === d.fecha && l.pro === pro)) throw new Error(pro + ' no atiende ese día. Elige otro día u otra profesional.');
   if (!forzar && (!pro || !libre(act, d.fecha, a, b, pro) || db.b.includes(d.fecha))) throw new Error('Esa hora ya está tomada. Elige otra.');
   const ids = String(d.ids || '').split(',').filter(String), sv = Object.fromEntries(db.s.map(s => [s.id, s]));
   const r = {id: code(), creada: ymd(new Date()), fecha:d.fecha, ini:d.ini, fin:d.fin, servicios:d.servicios, ids:d.ids, minutos:String(b-a), nombre:d.nombre,
@@ -821,12 +881,15 @@ function demoCrear(d, origen) {
     pago: d.pago === 'pagado' ? 'pagado' : d.pago === 'transferencia' ? 'transferencia por confirmar' : 'en salón', origen, profesional: pro};
   db.r.push(r);
   const cuando = fLarga(r.fecha) + ' a las ' + r.ini;
-  if (origen === 'web') demoAviso(db, 'reserva', pro, 'Nueva hora por la web: ' + r.nombre + ' · ' + cuando + ' · ' + r.servicios, r.id);
+  if (d.cambio) demoAviso(db, 'cambio', pro, r.nombre + ' cambió su hora del ' + fLarga(d.cambio.fecha) + ' ' + d.cambio.ini + ' al ' + cuando, r.id);
+  else if (origen === 'web') demoAviso(db, 'reserva', pro, 'Nueva hora por la web: ' + r.nombre + ' · ' + cuando + ' · ' + r.servicios, r.id);
   else if (d.quien && d.quien !== pro) demoAviso(db, 'reserva', pro, d.quien.split(' ')[0] + ' te agendó a ' + r.nombre + ' · ' + cuando + ' · ' + r.servicios, r.id);
   save(); return r;
 }
 const ahoraTxt = () => { const n = new Date(), z = x => String(x).padStart(2, '0'); return ymd(n) + ' ' + z(n.getHours()) + ':' + z(n.getMinutes()) + ':' + z(n.getSeconds()); };
 function demoPros(db) { return db.pr ||= PROS.map(n => ({n, activa: true, clave: n === DUENA ? '' : '1234'})); }
+function demoEspera(db, r) { const l = (db.e || []).filter(x => x.estado === 'esperando' && x.fecha === r.fecha);
+  if (l.length) demoAviso(db, 'espera', r.profesional, 'Se liberó la hora de las ' + r.ini + ' del ' + fLarga(r.fecha) + '. En lista de espera: ' + l.map(x => x.nombre + ' (+56 ' + x.telefono + ')').join(', '), r.id); }
 function demoAviso(db, tipo, pro, texto, ref) { (db.a ||= []).push({fecha: ahoraTxt(), tipo, profesional: pro || '', texto, ref}); }
 function demoClientes() {
   const m = {};
@@ -841,9 +904,17 @@ function demo(action, d) {
   const db = load(), act = db.r.filter(r => ACT.includes(r.estado)), find = () => db.r.find(r => r.id === d.id);
   switch (action) {
     case 'config': return {ok:true, servicios: db.s.filter(s => s.activo !== false), transferencia: db.k.transferencia, profesionales: demoPros(db).filter(p => p.activa).map(p => p.n)};
-    case 'ocupado': return {ok:true, reservas: act.filter(r => r.fecha >= d.desde && r.fecha <= d.hasta).map(r => ({fecha:r.fecha,ini:r.ini,fin:r.fin,profesional:r.profesional})), bloqueos: db.b};
+    case 'ocupado': return {ok:true, reservas: act.filter(r => r.fecha >= d.desde && r.fecha <= d.hasta).map(r => ({fecha:r.fecha,ini:r.ini,fin:r.fin,profesional:r.profesional})), bloqueos: db.b, libres: (db.bl || []).map(l => ({fecha: l.fecha, pro: l.pro}))};
+    case 'espera': { if (normTel(d.telefono).length !== 9 || !d.nombre) throw new Error('Faltan nombre o teléfono (9 dígitos)');
+      const e1 = {id: 'E' + code().slice(0,5), creado: ahoraTxt(), fecha: d.fecha, nombre: d.nombre, telefono: normTel(d.telefono), servicios: d.servicios, profesional: d.profesional || '', estado: 'esperando'};
+      (db.e ||= []).push(e1); demoAviso(db, 'espera', e1.profesional, e1.nombre + ' quedó en lista de espera para el ' + fLarga(e1.fecha) + ' · ' + e1.servicios, e1.id); save(); return {ok:true, id: e1.id}; }
+    case 'reagendar': { const r = db.r.find(x => x.id === d.id && x.telefono === normTel(d.tel) && x.estado === 'confirmada'); if (!r) throw new Error('No encontramos esa reserva');
+      r.estado = 'cancelada'; let n;
+      try { n = demoCrear({fecha: d.fecha, ini: d.ini, fin: d.fin, ids: r.ids, servicios: r.servicios, nombre: r.nombre, telefono: r.telefono, email: r.email, nota: r.nota, profesional: d.profesional, cambio: r}, 'web'); }
+      catch(err) { r.estado = 'confirmada'; save(); throw err; }
+      n.pago = r.pago; demoEspera(db, r); save(); return {ok:true, id: n.id, profesional: n.profesional}; }
     case 'reservar': { const r = demoCrear(d, 'web'); return {ok:true, id:r.id, precio:+r.precio, profesional:r.profesional}; }
-    case 'mis': { const t = normTel(d.tel); return {ok:true, reservas: db.r.filter(r => r.estado === 'confirmada' && r.telefono === t && r.fecha >= ymd(new Date())), pedidos: db.o.filter(o => o.telefono === t && ['pendiente','listo para retirar'].includes(o.estado))}; }
+    case 'mis': { const t = normTel(d.tel); return {ok:true, reservas: db.r.filter(r => r.estado === 'confirmada' && r.telefono === t && r.fecha >= ymd(new Date())).map(r => ({...r, cambiable: (new Date(r.fecha + 'T' + r.ini) - new Date()) / 36e5 >= 3})), pedidos: db.o.filter(o => o.telefono === t && ['pendiente','listo para retirar'].includes(o.estado))}; }
     case 'productos': return {ok:true, productos: db.p.filter(p => p.activo)};
     case 'pedir': { if (normTel(d.telefono).length !== 9 || !d.nombre) throw new Error('Faltan nombre o teléfono (9 dígitos)');
       const it = d.items.map(i => { const p = db.p.find(x => x.id === i.id); if (!p) throw new Error('Un producto ya no está disponible'); if (p.stock < i.cant) throw new Error(`Solo quedan ${p.stock} de ${p.n}`); return {p, cant: i.cant}; });
@@ -852,7 +923,7 @@ function demo(action, d) {
         items: JSON.stringify(it.map(i => ({id: i.p.id, n: i.p.n, cant: i.cant, precio: i.p.precio}))), total: String(total), pago: d.pago === 'transferencia' ? 'transferencia por confirmar' : 'en salón', estado: 'pendiente', nota: d.nota || ''};
       db.o.push(o); save(); return {ok:true, id: o.id, total}; }
     case 'cancelar': case 'informar_pago': { const r = db.r.find(r => r.id === d.id && r.telefono === normTel(d.tel)); if (!r) throw new Error('No encontramos esa reserva');
-      if (action === 'cancelar') { r.estado = 'cancelada'; demoAviso(db, 'cancelada', r.profesional, r.nombre + ' canceló su hora del ' + fLarga(r.fecha) + ' a las ' + r.ini, r.id); }
+      if (action === 'cancelar') { r.estado = 'cancelada'; demoAviso(db, 'cancelada', r.profesional, r.nombre + ' canceló su hora del ' + fLarga(r.fecha) + ' a las ' + r.ini, r.id); demoEspera(db, r); }
       else { r.pago = 'transferencia informada'; demoAviso(db, 'pago', r.profesional, r.nombre + ' informó una transferencia de ' + pesos(r.precio), r.id); }
       save(); return {ok:true}; }
   }
@@ -866,14 +937,20 @@ function demo(action, d) {
   switch (action) {
     case 'login': return {ok:true, rol: u.rol, pro: u.pro};
     case 'avisos': return {ok:true, avisos: avs()};
-    case 'admin_inicio': return {ok:true, rol: u.rol, pro: u.pro, servicios: db.s, transferencia: db.k.transferencia, reservas: db.r.filter(r => r.fecha >= d.desde && r.fecha <= d.hasta && mias(r)), bloqueos: db.b, avisos: avs(), profesionales: prs.filter(p => p.activa).map(p => p.n), todas: prs.map(p => p.n)};
-    case 'admin_rango': return {ok:true, reservas: db.r.filter(r => r.fecha >= d.desde && r.fecha <= d.hasta && mias(r)), bloqueos: db.b};
+    case 'admin_inicio': return {ok:true, rol: u.rol, pro: u.pro, servicios: db.s, transferencia: db.k.transferencia, reservas: db.r.filter(r => r.fecha >= d.desde && r.fecha <= d.hasta && mias(r)), bloqueos: db.b, libres: (db.bl || []).map(l => ({fecha: l.fecha, pro: l.pro, motivo: l.motivo})), espera: (db.e || []).filter(x => x.estado === 'esperando' && x.fecha >= d.desde && x.fecha <= d.hasta), avisos: avs(), profesionales: prs.filter(p => p.activa).map(p => p.n), todas: prs.map(p => p.n)};
+    case 'admin_rango': return {ok:true, reservas: db.r.filter(r => r.fecha >= d.desde && r.fecha <= d.hasta && mias(r)), bloqueos: db.b, libres: (db.bl || []).map(l => ({fecha: l.fecha, pro: l.pro, motivo: l.motivo})), espera: (db.e || []).filter(x => x.estado === 'esperando' && x.fecha >= d.desde && x.fecha <= d.hasta)};
     case 'admin_reservar': { d.quien = u.pro; const r = demoCrear(d, 'salón'); return {ok:true, id: r.id, profesional: r.profesional}; }
     case 'admin_estado': find().estado = d.valor; save(); return {ok:true};
     case 'admin_pago': find().pago = d.valor; save(); return {ok:true};
     case 'admin_precio': find().precio = String(Math.max(0, Math.round(+d.valor || 0))); save(); return {ok:true};
-    case 'bloquear': if (!db.b.includes(d.fecha)) db.b.push(d.fecha); save(); return {ok:true};
-    case 'desbloquear': db.b = db.b.filter(f => f !== d.fecha); save(); return {ok:true};
+    case 'bloquear': { let f = d.fecha; const h = d.hasta && d.hasta >= d.fecha ? d.hasta : d.fecha;
+      while (f <= h) { if (!d.profesional) { if (!db.b.includes(f)) db.b.push(f); } else if (!(db.bl ||= []).some(l => l.fecha === f && l.pro === d.profesional)) db.bl.push({fecha: f, pro: d.profesional, motivo: d.motivo || ''}); f = addDays(f, 1); }
+      save(); return {ok:true}; }
+    case 'desbloquear': if (!d.profesional) db.b = db.b.filter(f => f !== d.fecha); else db.bl = (db.bl || []).filter(l => !(l.fecha === d.fecha && l.pro === d.profesional)); save(); return {ok:true};
+    case 'admin_ficha': { const t = normTel(d.tel), c = demoClientes().find(x => x.telefono === t) || {telefono: t, nombre: ''};
+      return {ok:true, cliente: {...c, notas: (db.n || {})[t] || ''}, reservas: db.r.filter(r => r.telefono === t).sort((a,b) => (b.fecha+b.ini).localeCompare(a.fecha+a.ini))}; }
+    case 'admin_nota': (db.n ||= {})[normTel(d.tel)] = d.notas; save(); return {ok:true};
+    case 'admin_espera': { const x = (db.e || []).find(y => y.id === d.id); if (x) x.estado = d.estado; save(); return {ok:true}; }
     case 'clientes': return {ok:true, clientes: demoClientes()};
     case 'admin_config': return {ok:true, servicios: db.s, transferencia: db.k.transferencia, profesionales: prs.filter(p => p.activa).map(p => p.n), lista: prs};
     case 'guardar_profesionales': { const vis = {}, l = [];
@@ -906,8 +983,10 @@ const ULTIMA_BASE = {balayage: 0, alisado: 150};
 const ultS = s => s.ult != null && s.ult !== '' ? +s.ult : (ULTIMA_BASE[s.id] ?? 30);
 const ULT_OPC = [[30, 'Hasta 13:30 / 19:30'], [60, 'Hasta 13:00 / 19:00'], [90, 'Hasta 12:30 / 18:30'], [120, 'Hasta 12:00 / 18:00'], [150, 'Hasta 11:30 / 17:30'], [180, 'Hasta 11:00 / 17:00'], [0, 'Solo 10:00 y 16:00']];
 const limiteDe = ids => { const sv = ids.map(id => SERV.find(x => x.id === id)).filter(Boolean); return sv.some(s => ultS(s) === 0) ? 0 : Math.max(PASO, ...sv.map(ultS)); };
+const fueraDia = (ocup, fecha) => (ocup.libres || []).filter(l => l.fecha === fecha).map(l => l.pro);
 function horasDe(fecha, t, ocup, web = true, cands = st.pro ? [st.pro] : permitidas([...st.sel]), ids = [...st.sel]) {
   const d = parseYmd(fecha), bl = HORARIO[d.getDay()]; if (!bl || ocup.bloqueos.includes(fecha)) return [];
+  const fuera = fueraDia(ocup, fecha); cands = cands.filter(p => !fuera.includes(p)); if (!cands.length) return [];
   const now = new Date(), hoy = ymd(now) === fecha, ya = now.getHours()*60 + now.getMinutes() + (web ? ANTICIPACION_MIN : 0), out = [], lim = limiteDe(ids);
   for (const [a,b] of bl) for (let m = a; lim === 0 ? m === a : m + lim <= b; m += PASO) { if (hoy && m < ya) continue; if (cands.some(p => libre(ocup.reservas, fecha, m, m+t, p))) out.push(m); }
   return out;
@@ -947,20 +1026,25 @@ function renderDays() {
   $('#days').querySelector('[aria-pressed=true]')?.scrollIntoView({inline:'center',block:'nearest'});
 }
 // Otra profesional que puede atender a esa hora (cuando la elegida está ocupada)
-const otraLibre = (fecha, m, ocup, pro, ids) => permitidas(ids).find(p => p !== pro && libre(ocup.reservas, fecha, m, m, p));
+const otraLibre = (fecha, m, ocup, pro, ids) => permitidas(ids).find(p => p !== pro && !fueraDia(ocup, fecha).includes(p) && libre(ocup.reservas, fecha, m, m, p));
+const esperaHTML = () => st.reag ? '' : `<details class="espera" id="espBox"><summary>¿Ninguna hora te sirve este día? Anótate en la lista de espera</summary>
+  <p class="mini">Si alguien cancela el ${esc(fLarga(st.fecha))}, el salón te escribe por WhatsApp.</p>
+  <div class="espf"><input id="espNom" placeholder="Tu nombre" autocomplete="name" value="${esc(store.get('sdb_nom') || '')}"><input id="espTel" type="tel" inputmode="tel" placeholder="+56 9 1234 5678" autocomplete="tel" value="${esc(store.get('sdb_tel') || '')}">
+  <button class="btn small" id="espGo">Anotarme</button></div><div class="ok-msg" id="espOk"></div></details>`;
 function renderSlots() {
   const box = $('#slots'); if (!st.fecha) { box.innerHTML = ''; return; }
   const propias = horasDe(st.fecha, total(), st.ocup);
   // Si eligió una profesional, también mostramos las horas en que está ocupada pero otra puede atender
   const todas = st.pro ? horasDe(st.fecha, total(), st.ocup, true, permitidas([...st.sel])) : propias;
-  if (!todas.length) { box.innerHTML = `<div class="empty" style="margin-top:12px">No quedan horas este día. Prueba otro día.</div>`; return; }
+  const fuera = st.pro && fueraDia(st.ocup, st.fecha).includes(st.pro);
+  if (!todas.length) { box.innerHTML = `<div class="empty" style="margin-top:12px">${fuera ? esc(corto(st.pro)) + ' no atiende este día. Prueba otro día' + (permitidas([...st.sel]).length > 1 ? ' o elige "Sin preferencia".' : '.') : 'No quedan horas este día. Prueba otro día.'}</div>` + esperaHTML(); return; }
   const btn = m => propias.includes(m)
     ? `<button class="slot" data-m="${m}" aria-pressed="${st.hora===m}">${toHM(m)}</button>`
     : `<button class="slot alt" data-alt="${m}" title="Ocupada con ${esc(corto(st.pro))}">${toHM(m)}<small>otra prof.</small></button>`;
   const g = (t, arr) => arr.length ? `<div class="period">${t}</div><div class="slots">${arr.map(btn).join('')}</div>` : '';
   box.innerHTML = `<div class="period" style="color:var(--ink);font-weight:500">${esc(fLarga(st.fecha))}</div>`
     + (st.pro && todas.length > propias.length ? `<p class="mini" style="margin:0 0 6px">Las horas marcadas "otra prof." están ocupadas con ${esc(corto(st.pro))}, pero otra profesional puede atenderte.</p>` : '')
-    + g('Mañana', todas.filter(m => m < 900)) + g('Tarde', todas.filter(m => m >= 900)) + '<div id="sugiere"></div>';
+    + g('Mañana', todas.filter(m => m < 900)) + g('Tarde', todas.filter(m => m >= 900)) + '<div id="sugiere"></div>' + esperaHTML();
 }
 const sumHTML = (asig) => `<div><span>Servicio</span><span>${esc(nombres())}</span></div><div><span>Profesional</span><span>${esc(asig || st.pro || 'Sin preferencia')}</span></div><div><span>Día</span><span>${esc(fLarga(st.fecha))}</span></div>
   <div><span>Hora</span><span>${toHM(st.hora)} – ${toHM(st.hora+total())}</span></div><div><span>Duración aprox.</span><span>${dur(total())}</span></div>
@@ -970,7 +1054,7 @@ function renderBar() {
   $('#bar').hidden = st.step === 4 || $('#v-agendar').hidden;
   $('#back').hidden = st.step === 1;
   if (st.step === 1) { $('#binfo').innerHTML = n ? `<b>${n} servicio${n>1?'s':''}${totalPrecio() ? ' · '+(esRango([...st.sel]) ? 'desde ' : '')+pesos(totalPrecio()) : ''}</b>aprox. ${dur(total())}` : 'Elige al menos un servicio'; $('#next').textContent = 'Continuar'; $('#next').disabled = !n; }
-  if (st.step === 2) { $('#binfo').innerHTML = st.hora != null ? `<b>${toHM(st.hora)} hrs</b>${esc(fLarga(st.fecha))}` : 'Elige una hora'; $('#next').textContent = 'Continuar'; $('#next').disabled = st.hora == null; }
+  if (st.step === 2) { $('#binfo').innerHTML = st.hora != null ? `<b>${toHM(st.hora)} hrs</b>${esc(fLarga(st.fecha))}` : 'Elige una hora'; $('#next').textContent = st.reag ? 'Confirmar cambio' : 'Continuar'; $('#next').disabled = st.hora == null; }
   if (st.step === 3) { $('#binfo').innerHTML = `<b>${toHM(st.hora)} hrs</b>${dur(total())}`; $('#next').textContent = 'Confirmar'; $('#next').disabled = false; }
 }
 function go(n) {
@@ -991,6 +1075,24 @@ async function paso2() {
   if (!st.fecha || !horasDe(st.fecha, total(), st.ocup).length) st.fecha = ds.map(ymd).find(f => horasDe(f, total(), st.ocup).length) || null;
   if (st.hora != null && !horasDe(st.fecha, total(), st.ocup).includes(st.hora)) st.hora = null;
   renderPros(); renderDays(); renderSlots(); renderBar();
+}
+/* Cambiar una hora ya agendada: reutiliza el paso 2 (día y hora) */
+function empezarCambio(x) {
+  const ids = String(x.ids || '').split(',').filter(id => byId()[id]);
+  if (!ids.length) { $('#merr').textContent = 'No pudimos cambiar esta hora desde la app. Escríbenos por WhatsApp o Instagram.'; return; }
+  st.reag = {...x, tel: $('#mtel').value}; st.sel = new Set(ids); st.pro = x.profesional || ''; st.fecha = x.fecha; st.hora = null;
+  $('#reagBan').innerHTML = `Estás cambiando tu hora del <b>${esc(fLarga(x.fecha))} a las ${esc(x.ini)}</b>. Elige el nuevo día y hora. <button class="lnk" id="reagNo">No cambiar</button>`;
+  $('#reagBan').hidden = false; renderList(); vista('agendar'); paso2();
+}
+function salirCambio() { st.reag = null; $('#reagBan').hidden = true; st.sel = new Set(); st.pro = ''; st.hora = null; renderList(); go(1); }
+async function confirmarCambio() {
+  $('#next').disabled = true; $('#next').textContent = 'Cambiando…';
+  try {
+    const x = st.reag, r = await call('reagendar', {id: x.id, tel: x.tel, fecha: st.fecha, ini: toHM(st.hora), fin: toHM(st.hora + total()), profesional: st.pro}, true);
+    $('#okt').textContent = 'Listo, cambiamos tu hora.' + ' Tu hora anterior (' + fLarga(x.fecha) + ' ' + x.ini + ') quedó liberada.';
+    $('#oksum').innerHTML = sumHTML(r.profesional); $('#okcode').textContent = r.id; $('#okpago').hidden = true;
+    st.reag = null; $('#reagBan').hidden = true; go(4);
+  } catch(e) { $('#slots').insertAdjacentHTML('afterbegin', `<div class="err" style="margin:8px 0">${esc(e.message)}</div>`); renderBar(); }
 }
 async function confirmar() {
   const nombre = $('#nombre').value.trim(), tel = $('#tel').value.trim(), email = $('#email').value.trim();
@@ -1029,12 +1131,12 @@ async function buscarMis() {
   const tel = $('#mtel').value; $('#merr').textContent = '';
   if (normTel(tel).length !== 9) { $('#merr').textContent = 'Escribe un teléfono de 9 dígitos.'; return; }
   $('#mlist').innerHTML = '<div class="empty">Buscando…</div>';
-  try { const r = await call('mis', {tel});
+  try { const r = await call('mis', {tel}); st.mis = r.reservas;
     $('#mlist').innerHTML = r.reservas.length ? r.reservas.sort((a,b) => (a.fecha+a.ini).localeCompare(b.fecha+b.ini)).map(x => `
       <div class="bk"><div class="h">${esc(x.ini)}</div><div class="t"><b style="font-weight:500">${esc(fLarga(x.fecha))}</b><span>${esc(x.servicios)}${x.profesional ? ' · con ' + esc(x.profesional) : ''} · código ${esc(x.id)}</span>
       <div>${+x.precio ? `<span class="chipst">${pesos(x.precio)}</span>` : ''}${pagoChip(x.pago)}</div>
       ${x.pago === 'transferencia por confirmar' && TRANSF ? `<details style="margin-top:8px"><summary style="cursor:pointer">Datos para transferir</summary><div class="bank">${esc(TRANSF)}</div><button class="btn small inf" data-id="${esc(x.id)}">Ya transferí</button><div class="ok-msg"></div></details>` : ''}</div>
-      <button class="del" data-id="${esc(x.id)}">Cancelar</button></div>`).join('') : '<div class="empty">No tienes horas agendadas con este número.</div>';
+      <div class="mbtns">${x.cambiable ? `<button class="ghost small reag" data-id="${esc(x.id)}">Cambiar hora</button>` : ''}<button class="del" data-id="${esc(x.id)}">Cancelar</button></div></div>`).join('') : '<div class="empty">No tienes horas agendadas con este número.</div>';
     if ((r.pedidos || []).length) $('#mlist').innerHTML += '<h3 style="margin:20px 0 10px;font-size:22px">Pedidos de la tienda</h3>' + r.pedidos.map(o => { let it = []; try { it = JSON.parse(o.items); } catch(e) {}
       return `<div class="bk"><div class="t"><b style="font-weight:500">Pedido ${esc(o.id)} · ${pesos(o.total)}</b>${it.map(i => `<span>${esc(i.cant)} × ${esc(i.n)}</span>`).join('')}<div>${pedChip(o.estado)}${pagoChip(o.pago)}</div></div></div>`; }).join('');
   } catch(e) { $('#mlist').innerHTML = ''; $('#merr').textContent = e.message; }
@@ -1074,7 +1176,7 @@ function aplicarRol() {
 }
 
 /* --- Campanita: avisos y recordatorios --- */
-const ICO = {reserva: '📅', cancelada: '✖', pago: '💸', pedido: '🛍'};
+const ICO = {reserva: '📅', cancelada: '✖', pago: '💸', pedido: '🛍', espera: '⏳', cambio: '🔁'};
 const diaRec = () => { let f = addDays(ymd(new Date()), 1); for (let i = 0; i < 7 && !HORARIO[parseYmd(f).getDay()]; i++) f = addDays(f, 1); return f; };
 const recEnviados = () => { try { return JSON.parse(localStorage.getItem('sdb_rec') || '[]'); } catch(e) { return []; } };
 const vistoKey = () => 'sdb_visto_' + ad.perfil;
@@ -1112,7 +1214,7 @@ async function revisarAvisos() {
   if ($('#apanel').hidden || document.hidden || !ad.pin) return;
   try { const x = await adm('avisos'), antes = ad.avisos[0]?.fecha || ''; ad.avisos = x.avisos;
     const nuevos = antes ? ad.avisos.filter(a => a.fecha > antes) : [];
-    if (nuevos.length) { notificar(nuevos); if (nuevos.some(a => a.tipo === 'reserva' || a.tipo === 'cancelada')) cargarMes(); }
+    if (nuevos.length) { notificar(nuevos); if (nuevos.some(a => ['reserva', 'cancelada', 'cambio', 'espera'].includes(a.tipo))) cargarMes(); }
     actualizarCampana(); if (!$('#bPanel').hidden) renderCampana(); } catch(e) {}
 }
 setInterval(revisarAvisos, 60000);
@@ -1132,7 +1234,7 @@ const CACHE_AG = 'sdb_agenda';
 const rangoMes = () => { const y = ad.mes.getFullYear(), m = ad.mes.getMonth(); return {desde: ymd(new Date(y, m, 1 - 7)), hasta: ymd(new Date(y, m + 1, 7))}; };
 function leerCache(r) { try { const c = JSON.parse(localStorage.getItem(CACHE_AG) || 'null'); return c && c.perfil === ad.perfil && c.desde === r.desde && c.hasta === r.hasta ? c : null; } catch(e) { return null; } }
 function guardarCache(r, data) { try { const v = JSON.parse(localStorage.getItem(CACHE_AG) || 'null') || {};
-  localStorage.setItem(CACHE_AG, JSON.stringify({...r, perfil: ad.perfil, rol: ad.rol, reservas: data.reservas, bloqueos: data.bloqueos, servicios: SERV, pros: PROS, todas: PROS_TODAS, avisos: data.avisos || (v.perfil === ad.perfil ? v.avisos : []) || []})); } catch(e) {} }
+  localStorage.setItem(CACHE_AG, JSON.stringify({...r, perfil: ad.perfil, rol: ad.rol, reservas: data.reservas, bloqueos: data.bloqueos, libres: data.libres || [], espera: data.espera || [], servicios: SERV, pros: PROS, todas: PROS_TODAS, avisos: data.avisos || (v.perfil === ad.perfil ? v.avisos : []) || []})); } catch(e) {} }
 function estadoCal(t) { $('#calEstado').textContent = t; $('#calEstado').hidden = !t; }
 // Abre el panel con UNA sola llamada (valida clave + servicios + mes). Si la clave falla, lanza error.
 async function entrarPanel(desdeLogin) {
@@ -1142,10 +1244,10 @@ async function entrarPanel(desdeLogin) {
     $$('#atabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.a === 'agenda'));
     for (const k of ['agenda','nueva','rep','cli','tienda','aj']) $('#a-'+k).hidden = k !== 'agenda';
     $('#mesT').textContent = cap(ad.mes.toLocaleDateString('es-CL', {month:'long', year:'numeric'})); };
-  if (c && !desdeLogin && c.rol) { if (c.servicios?.length) SERV = c.servicios; if (c.pros?.length) { PROS = c.pros; PROS_TODAS = c.todas || PROS; } ad.rol = c.rol; aplicarRol(); ad.data = {reservas: c.reservas, bloqueos: c.bloqueos}; ad.recData = c.reservas; ad.avisos = c.avisos || [];
+  if (c && !desdeLogin && c.rol) { if (c.servicios?.length) SERV = c.servicios; if (c.pros?.length) { PROS = c.pros; PROS_TODAS = c.todas || PROS; } ad.rol = c.rol; aplicarRol(); ad.data = {reservas: c.reservas, bloqueos: c.bloqueos, libres: c.libres || [], espera: c.espera || []}; ad.recData = c.reservas; ad.avisos = c.avisos || [];
     mostrar(); renderCal(); renderDia(); actualizarCampana(); estadoCal('Actualizando…'); }
   const x = await adm('admin_inicio', r);
-  SERV = x.servicios; TRANSF = x.transferencia; if (x.profesionales?.length) PROS = x.profesionales; if (x.todas?.length) PROS_TODAS = x.todas; ad.rol = x.rol; aplicarRol(); ad.data = {reservas: x.reservas, bloqueos: x.bloqueos}; ad.recData = x.reservas; ad.avisos = x.avisos || []; guardarCache(r, x);
+  SERV = x.servicios; TRANSF = x.transferencia; if (x.profesionales?.length) PROS = x.profesionales; if (x.todas?.length) PROS_TODAS = x.todas; ad.rol = x.rol; aplicarRol(); ad.data = {reservas: x.reservas, bloqueos: x.bloqueos, libres: x.libres || [], espera: x.espera || []}; ad.recData = x.reservas; ad.avisos = x.avisos || []; guardarCache(r, x);
   mostrar(); renderCal(); renderDia(); actualizarCampana(); estadoCal('');
 }
 
@@ -1154,7 +1256,7 @@ const minutosDia = f => (HORARIO[parseYmd(f).getDay()] || []).reduce((t,[a,b]) =
 async function cargarMes() {
   const r = rangoMes(), c = leerCache(r), mes = +ad.mes;
   $('#mesT').textContent = cap(ad.mes.toLocaleDateString('es-CL', {month:'long', year:'numeric'}));
-  if (c) { ad.data = {reservas: c.reservas, bloqueos: c.bloqueos}; renderCal(); renderDia(); }
+  if (c) { ad.data = {reservas: c.reservas, bloqueos: c.bloqueos, libres: c.libres || [], espera: c.espera || []}; renderCal(); renderDia(); }
   estadoCal(c ? 'Actualizando…' : 'Cargando…');
   try { const x = await adm('admin_rango', r); if (r.desde <= diaRec() && diaRec() <= r.hasta) { ad.recData = x.reservas; actualizarCampana(); } if (mes !== +ad.mes) return; ad.data = x; guardarCache(r, x); }
   catch(e) { if (!c) $('#cal').innerHTML = `<div class="empty" style="grid-column:1/-1">${esc(e.message)}</div>`; estadoCal(c ? 'Sin conexión: mostrando lo último guardado.' : ''); return; }
@@ -1170,28 +1272,35 @@ function renderCal() {
     if (i >= 35 && d.getMonth() !== m) break;
     const rs = ad.data.reservas.filter(r => r.fecha === f && ACT.includes(r.estado) && delPro(r));
     const occ = minutosDia(f) ? Math.min(100, Math.round(rs.reduce((t,r) => t + toMin(r.fin) - toMin(r.ini), 0) / minutosDia(f) * 100)) : 0;
-    const closed = !HORARIO[d.getDay()] || ad.data.bloqueos.includes(f);
+    const closed = !HORARIO[d.getDay()] || ad.data.bloqueos.includes(f), nLib = (ad.data.libres || []).filter(l => l.fecha === f).length, nEsp = (ad.data.espera || []).filter(x => x.fecha === f).length;
     h += `<button class="cd ${d.getMonth() !== m ? 'out' : ''} ${f === hoy ? 'today' : ''} ${closed ? 'closed' : ''}" data-f="${f}" aria-pressed="${f === ad.fecha}">
-      <b>${d.getDate()}</b><span class="n">${closed ? (ad.data.bloqueos.includes(f) ? 'Bloqueado' : 'Cerrado') : rs.length ? rs.length + `<span class="w"> ${rs.length === 1 ? 'hora' : 'horas'}</span>` : ''}</span>${!closed ? `<span class="bar2"><i style="width:${occ}%"></i></span>` : ''}</button>`;
+      <b>${d.getDate()}${!closed && nLib ? '<i class="mk" title="Alguien tiene día libre">🌴</i>' : ''}${nEsp ? '<i class="mk" title="Lista de espera">⏳</i>' : ''}</b><span class="n">${closed ? (ad.data.bloqueos.includes(f) ? 'Bloqueado' : 'Cerrado') : rs.length ? rs.length + `<span class="w"> ${rs.length === 1 ? 'hora' : 'horas'}</span>` : ''}</span>${!closed ? `<span class="bar2"><i style="width:${occ}%"></i></span>` : ''}</button>`;
   }
   $('#cal').innerHTML = h;
 }
 const estChip = e => `<span class="chipst ${e === 'asistió' ? 'ok' : e === 'no asistió' || e === 'cancelada' ? 'bad' : ''}">${esc(cap(e))}</span>`;
 function renderDia() {
   const f = ad.fecha, rs = ad.data.reservas.filter(r => r.fecha === f && delPro(r)).sort((a,b) => a.ini.localeCompare(b.ini) || (ACT.includes(b.estado) - ACT.includes(a.estado)));
-  const act = rs.filter(r => ACT.includes(r.estado)), bloq = ad.data.bloqueos.includes(f);
+  const act = rs.filter(r => ACT.includes(r.estado)), bloq = ad.data.bloqueos.includes(f), libres = (ad.data.libres || []).filter(l => l.fecha === f);
   $('#dT').textContent = fLarga(f);
   $('#dSum').textContent = bloq ? 'Día bloqueado' : `${act.length} hora${act.length === 1 ? '' : 's'}` + (act.some(r => +r.precio) ? ` · ${pesos(act.reduce((t,r) => t + (+r.precio||0), 0))}` : '');
   $('#dList').innerHTML = rs.length ? rs.map(x => `<div class="bk st-${x.estado === 'no asistió' ? 'no' : esc(x.estado)}"><div class="h">${esc(x.ini)}</div><div class="t">
     <b style="font-weight:500">${esc(x.nombre)}</b><span>${esc(x.servicios)} · hasta ${esc(x.fin)}</span><span style="color:var(--cel3)">Con ${esc(x.profesional || 'sin asignar')}</span>
-    <span><a href="${wa(x.telefono)}" target="_blank" rel="noopener">WhatsApp +56 ${esc(x.telefono)}</a>${x.email ? ' · ' + esc(x.email) : ''}</span>
+    <span><a href="${wa(x.telefono)}" target="_blank" rel="noopener">WhatsApp +56 ${esc(x.telefono)}</a>${x.email ? ' · ' + esc(x.email) : ''} · <button class="lnk" data-ficha="${esc(x.telefono)}">Ver ficha</button></span>
     ${x.nota ? `<span>“${esc(x.nota)}”</span>` : ''}
     <div>${estChip(x.estado)}${+x.precio ? `<span class="chipst">${pesos(x.precio)}</span>` : ''}${pagoChip(x.pago)}${x.origen === 'salón' ? '<span class="chipst">Agendó el salón</span>' : ''}</div>
     <div class="acts"><button data-val="${esc(x.id)}" data-p="${esc(+x.precio || 0)}">Valor cobrado</button>${x.pago !== 'pagado' ? `<button data-pago="pagado" data-id="${esc(x.id)}">Marcar pagado</button>` : `<button data-pago="en salón" data-id="${esc(x.id)}">Quitar pagado</button>`}
       ${x.estado !== 'asistió' ? `<button data-est="asistió" data-id="${esc(x.id)}">Asistió</button>` : ''}${x.estado !== 'no asistió' ? `<button data-est="no asistió" data-id="${esc(x.id)}">No asistió</button>` : ''}
       ${x.estado !== 'confirmada' ? `<button data-est="confirmada" data-id="${esc(x.id)}">Volver a confirmada</button>` : ''}${x.estado !== 'cancelada' ? `<button class="del" data-est="cancelada" data-id="${esc(x.id)}">Cancelar</button>` : ''}</div>
     </div></div>`).join('') : `<div class="empty">${bloq ? 'Día bloqueado: nadie puede agendar.' : 'Sin horas este día.'}</div>`;
-  $('#dBlock').textContent = bloq ? 'Desbloquear día' : 'Bloquear día';
+  $('#dBloqs').innerHTML = (bloq ? `<div class="bloqrow"><span>🔒 Salón cerrado este día</span><button class="lnk" data-desb="">Abrir</button></div>` : '')
+    + libres.map(l => `<div class="bloqrow"><span>🌴 Día libre: <b>${esc(l.pro)}</b>${l.motivo ? ' · ' + esc(l.motivo) : ''}</span><button class="lnk" data-desb="${esc(l.pro)}">Quitar</button></div>`).join('');
+  $('#dbPro').innerHTML = `<option value="">Todo el salón (nadie atiende)</option>` + PROS.filter(p => !libres.some(l => l.pro === p)).map(p => `<option>${esc(p)}</option>`).join('');
+  $('#dbHasta').min = f; $('#dbHasta').value = '';
+  const esp = (ad.data.espera || []).filter(x => x.fecha === f && (ad.rol !== 'pro' || !x.profesional || x.profesional === ad.perfil));
+  $('#dEspera').innerHTML = esp.length ? `<h4 class="esph">⏳ Lista de espera (${esp.length})</h4>` + esp.map(x => `<div class="esprow"><div><b>${esc(x.nombre)}</b><small>${esc(x.servicios)}${x.profesional ? ' · con ' + esc(corto(x.profesional)) : ''}</small></div>
+    <div class="acts"><a class="ghost small" target="_blank" rel="noopener" href="${wa(x.telefono)}?text=${encodeURIComponent(`Hola ${x.nombre.split(' ')[0]}! Te escribimos de Salón Secretos de Belleza: se liberó una hora el ${fLarga(f).toLowerCase()}. ¿Te sirve?`)}">WhatsApp</a>
+    <button data-esp="contactada" data-id="${esc(x.id)}">Listo</button><button data-esp="quitada" data-id="${esc(x.id)}">Quitar</button></div></div>`).join('') : '';
   renderSemana();
 }
 
@@ -1326,7 +1435,7 @@ function renderCli() {
   $('#cCount').textContent = `${ad.cli.length} clienta${ad.cli.length === 1 ? '' : 's'} registradas` + (q ? ` · ${l.length} encontradas` : '');
   $('#cBody').innerHTML = l.map(c => `<tr><td data-l="Nombre">${esc(c.nombre)}</td><td data-l="Teléfono"><a href="${wa(c.telefono)}" target="_blank" rel="noopener" style="color:inherit">+56 ${esc(c.telefono)}</a></td><td class="num" data-l="Reservas">${esc(c.total_reservas)}</td>
     <td data-l="Primera">${c.primera_reserva ? esc(fCorta(c.primera_reserva)) : ''}</td><td data-l="Próxima">${c.proxima_hora && c.proxima_hora.slice(0,10) >= ymd(new Date()) ? esc(fCorta(c.proxima_hora.slice(0,10)) + ' ' + c.proxima_hora.slice(11)) : ''}</td>
-    <td data-l=""><button class="ghost small" data-cn="${esc(c.nombre)}" data-ct="${esc(c.telefono)}">Agendar</button></td></tr>`).join('') || '<tr><td colspan="6">Sin resultados.</td></tr>';
+    <td data-l=""><button class="ghost small" data-ficha="${esc(c.telefono)}">Ficha</button> <button class="ghost small" data-cn="${esc(c.nombre)}" data-ct="${esc(c.telefono)}">Agendar</button></td></tr>`).join('') || '<tr><td colspan="6">Sin resultados.</td></tr>';
 }
 
 /* --- Ajustes --- */
@@ -1550,8 +1659,16 @@ $('#slots').addEventListener('click', e => {
     $('#sugiere').scrollIntoView({behavior: 'smooth', block: 'nearest'}); return; }
   const b = e.target.closest('.slot'); if (!b) return; st.hora = +b.dataset.m; if ($('#sugiere')) $('#sugiere').innerHTML = '';
   $$('#slots .slot').forEach(x => x.setAttribute('aria-pressed', x === b)); renderBar(); });
-$('#next').addEventListener('click', () => { if (st.step === 1) paso2(); else if (st.step === 2) go(3); else if (st.step === 3) confirmar(); });
-$('#back').addEventListener('click', () => go(st.step - 1));
+$('#next').addEventListener('click', () => { if (st.step === 1) paso2(); else if (st.step === 2) { if (st.reag) confirmarCambio(); else go(3); } else if (st.step === 3) confirmar(); });
+$('#back').addEventListener('click', () => { if (st.reag && st.step === 2) return salirCambio(); go(st.step - 1); });
+$('#reagBan').addEventListener('click', e => { if (e.target.closest('#reagNo')) salirCambio(); });
+$('#slots').addEventListener('click', async e => { const b = e.target.closest('#espGo'); if (!b) return;
+  const nombre = $('#espNom').value.trim(), tel = $('#espTel').value.trim();
+  if (nombre.length < 3 || normTel(tel).length !== 9) { $('#espOk').textContent = 'Escribe tu nombre y un teléfono de 9 dígitos.'; return; }
+  b.disabled = true;
+  try { await call('espera', {fecha: st.fecha, nombre, telefono: tel, servicios: nombres(), profesional: st.pro}, true); store.set('sdb_tel', tel); store.set('sdb_nom', nombre);
+    $('#espOk').textContent = `Listo, quedaste en la lista de espera del ${fLarga(st.fecha)}. Si se libera una hora te escribimos.`; }
+  catch(err) { $('#espOk').textContent = err.message; b.disabled = false; } });
 $('#f').addEventListener('submit', e => { e.preventDefault(); confirmar(); });
 $('#again').addEventListener('click', () => { st.sel.clear(); st.fecha = null; st.hora = null; renderList(); go(1); });
 $('#copybank').addEventListener('click', e => copiar(TRANSF, e.currentTarget));
@@ -1563,6 +1680,7 @@ $('#gopanel').addEventListener('click', () => { vista($('#v-admin').hidden ? 'ad
 $('#fm').addEventListener('submit', e => { e.preventDefault(); buscarMis(); });
 $('#mlist').addEventListener('click', async e => {
   const inf = e.target.closest('.inf'); if (inf) return informar(inf.dataset.id, $('#mtel').value, inf.nextElementSibling, inf);
+  const rg = e.target.closest('.reag'); if (rg) { const x = (st.mis || []).find(y => y.id === rg.dataset.id); if (x) empezarCambio(x); return; }
   const b = e.target.closest('.del'); if (!b) return;
   if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '¿Seguro?'; return; }
   b.disabled = true; try { await call('cancelar', {id: b.dataset.id, tel: $('#mtel').value}, true); buscarMis(); } catch(err) { $('#merr').textContent = err.message; } });
@@ -1605,7 +1723,31 @@ const alertBox = m => { $('#dSum').textContent = m; };
 $('#wList').addEventListener('click', e => { const x = e.target.closest('[data-f]'); if (!x) return; ad.fecha = x.dataset.f;
   const d = parseYmd(ad.fecha); if (d.getMonth() !== ad.mes.getMonth()) { ad.mes = new Date(d.getFullYear(), d.getMonth(), 1); cargarMes(); } else { renderCal(); renderDia(); }
   $('#dT').scrollIntoView({behavior: 'smooth', block: 'start'}); });
-$('#dBlock').addEventListener('click', async () => { await adm(ad.data.bloqueos.includes(ad.fecha) ? 'desbloquear' : 'bloquear', {fecha: ad.fecha}).catch(err => alertBox(err.message)); cargarMes(); });
+$('#dBlock').addEventListener('click', async () => { const pro = $('#dbPro').value, b = $('#dBlock'); b.disabled = true;
+  try { await adm('bloquear', {fecha: ad.fecha, hasta: $('#dbHasta').value, profesional: pro, motivo: $('#dbMotivo').value.trim()}); $('#dbMotivo').value = ''; $('#dBloqBox').open = false; await cargarMes(); }
+  catch(err) { alertBox(err.message); } finally { b.disabled = false; } });
+$('#dBloqs').addEventListener('click', async e => { const b = e.target.closest('[data-desb]'); if (!b) return; b.disabled = true;
+  try { await adm('desbloquear', {fecha: ad.fecha, profesional: b.dataset.desb}); await cargarMes(); } catch(err) { alertBox(err.message); b.disabled = false; } });
+$('#dEspera').addEventListener('click', async e => { const b = e.target.closest('[data-esp]'); if (!b) return; b.disabled = true;
+  try { await adm('admin_espera', {id: b.dataset.id, estado: b.dataset.esp}); ad.data.espera = (ad.data.espera || []).filter(x => x.id !== b.dataset.id); renderDia(); renderCal(); } catch(err) { alertBox(err.message); b.disabled = false; } });
+/* --- Ficha de clienta --- */
+async function abrirFicha(tel) {
+  const dlg = $('#ficha'); $('#fNom').textContent = 'Cargando…'; $('#fHist').innerHTML = ''; $('#fKpi').innerHTML = ''; $('#fNotas').value = ''; $('#fOk').textContent = ''; $('#fTel').textContent = '';
+  dlg.dataset.tel = tel; if (!dlg.open) dlg.showModal();
+  try { const x = await adm('admin_ficha', {tel}), c = x.cliente, rs = x.reservas, hoy = ymd(new Date()), hechas = rs.filter(r => r.estado === 'asistió' || (r.estado === 'confirmada' && r.fecha < hoy));
+    $('#fNom').textContent = c.nombre || (rs[0] || {}).nombre || 'Clienta'; $('#fTel').textContent = 'WhatsApp +56 ' + tel; $('#fTel').href = wa(tel);
+    $('#fNotas').value = c.notas || '';
+    const prox = rs.filter(r => r.estado === 'confirmada' && r.fecha >= hoy).sort((a,b) => (a.fecha+a.ini).localeCompare(b.fecha+b.ini))[0];
+    $('#fKpi').innerHTML = [['Visitas', hechas.length], ['Gastado', pesos(hechas.reduce((t,r) => t + (+r.precio||0), 0))], ['No asistió', rs.filter(r => r.estado === 'no asistió').length],
+      ['Próxima', prox ? fCorta(prox.fecha) + ' ' + prox.ini : '—']].map(([k,v]) => `<div class="kpi"><span>${k}</span><b>${esc(v)}</b></div>`).join('');
+    $('#fHist').innerHTML = rs.length ? rs.map(r => `<div class="fh"><span class="d">${esc(fCorta(r.fecha))}<small>${esc(r.ini)}</small></span><span class="t"><b>${esc(r.servicios)}</b><small>${esc(corto(r.profesional || ''))}${+r.precio ? ' · ' + pesos(r.precio) : ''}${r.nota ? ' · “' + esc(r.nota) + '”' : ''}</small></span>${estChip(r.estado)}</div>`).join('') : '<p class="mini">Sin horas registradas.</p>';
+  } catch(err) { $('#fNom').textContent = err.message; }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-ficha]'); if (b) abrirFicha(b.dataset.ficha); });
+$('#fCerrar').addEventListener('click', () => $('#ficha').close());
+$('#ficha').addEventListener('click', e => { if (e.target === $('#ficha')) $('#ficha').close(); });
+$('#fGuardar').addEventListener('click', async () => { const b = $('#fGuardar'); b.disabled = true;
+  try { await adm('admin_nota', {tel: $('#ficha').dataset.tel, notas: $('#fNotas').value}); $('#fOk').textContent = 'Guardado.'; } catch(err) { $('#fOk').textContent = err.message; } finally { b.disabled = false; } });
 $('#dNueva').addEventListener('click', () => { abrirTab('nueva'); prepNueva({fecha: ad.fecha}); });
 $('#nServ').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; ad.nSel.has(b.dataset.id) ? ad.nSel.delete(b.dataset.id) : ad.nSel.add(b.dataset.id);
   b.setAttribute('aria-pressed', ad.nSel.has(b.dataset.id)); nHoras(); });
