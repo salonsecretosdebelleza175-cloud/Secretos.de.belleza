@@ -408,6 +408,11 @@ body.adm .top{padding-bottom:0}
 .pmest.on{background:#d8f5e3;color:#14623a}.pmest.prog{background:#fff1cc;color:#7a5600}.pmest.off{opacity:.7}
 .pmi .acts{display:flex;gap:6px;margin-top:4px}
 #pmFechas{flex-wrap:wrap;overflow:visible}
+.dbloqf input,.dbloqf select,.movf input,.movf select{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.dbloqf input[type=date],.movf input[type=date],.movf input[type=time]{-webkit-appearance:none;appearance:none;text-align:left;display:block}
+.movbox{margin-top:12px;padding:12px;border:1px solid var(--cel3);border-radius:14px;background:var(--soft);display:grid;gap:10px}
+.movf{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.movf label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
 </style>
 <body>
 <div class="top">
@@ -629,7 +634,8 @@ body.adm .top{padding-bottom:0}
               <summary>Cerrar el día o dar día libre</summary>
               <div class="dbloqf">
                 <label>¿Quién no atiende?<select id="dbPro"></select></label>
-                <label>Hasta (opcional)<input type="date" id="dbHasta"></label>
+                <label>¿Qué parte del día?<select id="dbTurno"><option value="">Todo el día</option><option value="mañana">Solo la mañana (10:00 a 14:00)</option><option value="tarde">Solo la tarde (16:00 a 20:00)</option></select></label>
+                <label>Hasta (si son varios días)<input type="date" id="dbHasta"></label>
                 <label>Motivo (opcional)<input id="dbMotivo" placeholder="Ej: vacaciones, feriado" maxlength="80"></label>
                 <button class="ghost small" id="dBlock">Bloquear</button>
               </div>
@@ -828,7 +834,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbwv5esrdvFLJ0vJsLc7-HDG
 let PROS = ['Macarena Olivares', 'María Fernanda Trigo', 'Margarita Cortés'];   // Profesionales activas (las reales vienen de la planilla)
 let PROS_TODAS = [...PROS];   // incluye las desactivadas (para reportes)
 const DUENA = 'Macarena Olivares';
-const PERMITIDO_PRO = ['login', 'admin_inicio', 'admin_rango', 'avisos', 'clientes', 'admin_ficha', 'admin_nota', 'admin_espera', 'admin_reservar', 'admin_estado', 'admin_pago', 'admin_precio'];
+const PERMITIDO_PRO = ['login', 'admin_inicio', 'admin_rango', 'avisos', 'clientes', 'admin_mover', 'admin_ficha', 'admin_nota', 'admin_espera', 'admin_reservar', 'admin_estado', 'admin_pago', 'admin_precio'];
 const corto = p => p.split(' ').slice(0, p.startsWith('María') ? 2 : 1).join(' ');
 const PASO = 30;               // Cada cuántos minutos se ofrecen horas
 const DIAS_ADELANTE = 30;      // Hasta cuántos días se puede agendar
@@ -842,6 +848,7 @@ let SERV = [ // valores iniciales; los reales vienen de la planilla (Panel > Pre
   {id:"varon_deg",n:"Corte varón degradado",c:"Cortes",min:45,precio:12000,max:0,desde:false,pros:["Macarena Olivares"]},
   {id:"varon_deg_lav",n:"Corte varón degradado + lavado",c:"Cortes",min:60,precio:17000,max:0,desde:false,pros:["Macarena Olivares"]},
   {id:"dama",n:"Corte damas (puntas)",c:"Cortes",min:30,precio:10000,max:0,desde:false,pros:["Macarena Olivares", "María Fernanda Trigo"]},
+  {id:"dama_degradado",n:"Corte damas degradado",c:"Cortes",min:45,precio:12000,max:0,desde:false,pros:["Macarena Olivares"]},
   {id:"bordado",n:"Corte bordado",c:"Cortes",min:60,precio:15000,max:25000,desde:false,pros:["Macarena Olivares", "María Fernanda Trigo"]},
   {id:"capas",n:"Corte en capas",c:"Cortes",min:60,precio:15000,max:20000,desde:false,pros:["Macarena Olivares"]},
   {id:"mariposa",n:"Corte mariposa",c:"Cortes",min:60,precio:0,max:0,desde:false,pros:["Macarena Olivares"]},
@@ -854,7 +861,10 @@ let SERV = [ // valores iniciales; los reales vienen de la planilla (Panel > Pre
   {id:"reflejos",n:"Limpieza de reflejos",c:"Color",min:120,precio:35000,max:70000,desde:false,pros:["Macarena Olivares", "María Fernanda Trigo"]},
   {id:"visos",n:"Visos",c:"Color",min:150,precio:60000,max:95000,desde:false,pros:["Macarena Olivares", "María Fernanda Trigo"]},
   {id:"mechas",n:"Mechas",c:"Color",min:180,precio:75000,max:120000,desde:false,pros:["Macarena Olivares", "María Fernanda Trigo"]},
-  {id:"balayage",n:"Balayage y babylights",c:"Color",min:240,precio:120000,max:180000,desde:false,pros:["Macarena Olivares", "María Fernanda Trigo"]},
+  {id:"balayage",n:"Balayage",c:"Color",min:240,precio:120000,max:180000,desde:false,pros:["Macarena Olivares", "María Fernanda Trigo"]},
+  {id:"balayage_xl",n:"Balayage extra largo",c:"Color",min:300,precio:240000,max:0,desde:false,pros:["Macarena Olivares", "María Fernanda Trigo"]},
+  {id:"babylights",n:"Babylights",c:"Color",min:240,precio:120000,max:180000,desde:false,pros:["Macarena Olivares", "María Fernanda Trigo"]},
+  {id:"micromechas",n:"Micromechas",c:"Color",min:240,precio:90000,max:0,desde:true,pros:["Macarena Olivares", "María Fernanda Trigo"]},
   {id:"fantasia",n:"Mechas color fantasía",c:"Color",min:180,precio:0,max:0,desde:false,pros:["Macarena Olivares", "María Fernanda Trigo"]},
   {id:"alisado",n:"Alisado",c:"Tratamientos",min:180,precio:40000,max:0,desde:true,pros:[]},
   {id:"botox",n:"Botox capilar",c:"Tratamientos",min:120,precio:35000,max:0,desde:true,pros:[]},
@@ -876,7 +886,7 @@ let SERV = [ // valores iniciales; los reales vienen de la planilla (Panel > Pre
   {id:"dep_mpierna",n:"Depilación 1/2 pierna",c:"Depilación",min:30,precio:9000,max:0,desde:false,pros:["Macarena Olivares"]}
 ].map(s => ({pros:[], ...s, activo:true}));
 // Foto de cada servicio (las que no tienen foto muestran sus iniciales)
-const FOTO = {varon_trad:"varon",varon_trad_lav:"varon",varon_deg:"varon",varon_deg_lav:"varon",dama:"dama",bordado:"capas",capas:"capas",mariposa:"mariposa",nina:"nina",color:"color",visos:"visos",mechas:"mechas",balayage:"balayage",fantasia:"fantasia",base_varon:"ondulacion",peinados:"peinados",brushing:"brushing",ondas:"ondas",tercera:"il_tercera",bano:"il_bano",colorbano:"il_colorbano",visada:"il_visada",reflejos:"il_reflejos",alisado:"il_alisado",botox:"il_botox",base_dama:"il_base_dama",masajes:"il_masajes",masaje_relax:"il_masaje_relax",planchado:"il_planchado",maquillaje:"il_maquillaje",dep_brazos:"il_dep_brazos",dep_mbrazo:"il_dep_mbrazo",dep_facial:"il_dep_facial",dep_bozo:"il_dep_bozo",dep_cejas:"il_dep_cejas",dep_bikini:"il_dep_bikini",dep_mpierna:"il_dep_mpierna"};
+const FOTO = {varon_trad:"varon",varon_trad_lav:"varon",varon_deg:"varon",varon_deg_lav:"varon",dama:"dama",dama_degradado:"capas",balayage_xl:"balayage",babylights:"balayage",micromechas:"mechas",bordado:"capas",capas:"capas",mariposa:"mariposa",nina:"nina",color:"color",visos:"visos",mechas:"mechas",balayage:"balayage",fantasia:"fantasia",base_varon:"ondulacion",peinados:"peinados",brushing:"brushing",ondas:"ondas",tercera:"il_tercera",bano:"il_bano",colorbano:"il_colorbano",visada:"il_visada",reflejos:"il_reflejos",alisado:"il_alisado",botox:"il_botox",base_dama:"il_base_dama",masajes:"il_masajes",masaje_relax:"il_masaje_relax",planchado:"il_planchado",maquillaje:"il_maquillaje",dep_brazos:"il_dep_brazos",dep_mbrazo:"il_dep_mbrazo",dep_facial:"il_dep_facial",dep_bozo:"il_dep_bozo",dep_cejas:"il_dep_cejas",dep_bikini:"il_dep_bikini",dep_mpierna:"il_dep_mpierna"};
 let TRANSF = '';
 /* ======================================= */
 
@@ -980,8 +990,8 @@ function demoCrear(d, origen) {
   const forzar = origen === 'salón' && d.forzar, perm = permitidas(String(d.ids || '').split(',').filter(String));
   if (!perm.length) throw new Error('Ninguna profesional hace todos esos servicios juntos. Agéndalos por separado.');
   if (d.profesional && !perm.includes(d.profesional)) throw new Error(d.profesional + ' no realiza ese servicio.');
-  const pro = d.profesional || perm.find(p => libre(act, d.fecha, a, b, p) && !(db.bl || []).some(l => l.fecha === d.fecha && l.pro === p)) || (forzar ? perm[0] : '');
-  if (!forzar && (db.bl || []).some(l => l.fecha === d.fecha && l.pro === pro)) throw new Error(pro + ' no atiende ese día. Elige otro día u otra profesional.');
+  const pro = d.profesional || perm.find(p => libre(act, d.fecha, a, b, p) && !(db.bl || []).some(l => l.fecha === d.fecha && (l.pro === p || !l.pro) && (!l.turno || (l.turno === 'mañana' ? a < 900 : a >= 900)))) || (forzar ? perm[0] : '');
+  if (!forzar && (db.bl || []).some(l => l.fecha === d.fecha && (l.pro === pro || !l.pro) && (!l.turno || (l.turno === 'mañana' ? a < 900 : a >= 900)))) throw new Error(pro + ' no atiende a esa hora ese día. Elige otro día u otra profesional.');
   if (!forzar && (!pro || !libre(act, d.fecha, a, b, pro) || db.b.includes(d.fecha))) throw new Error('Esa hora ya está tomada. Elige otra.');
   const ids = String(d.ids || '').split(',').filter(String), sv = Object.fromEntries(db.s.map(s => [s.id, s]));
   const r = {id: code(), creada: ymd(new Date()), fecha:d.fecha, ini:d.ini, fin:d.fin, servicios:d.servicios, ids:d.ids, minutos:String(b-a), nombre:d.nombre,
@@ -1012,7 +1022,7 @@ function demo(action, d) {
   const db = load(), act = db.r.filter(r => ACT.includes(r.estado)), find = () => db.r.find(r => r.id === d.id);
   switch (action) {
     case 'config': return {ok:true, promos: (db.pm || []).filter(promoVigente), servicios: db.s.filter(s => s.activo !== false), transferencia: db.k.transferencia, profesionales: demoPros(db).filter(p => p.activa).map(p => p.n)};
-    case 'ocupado': return {ok:true, reservas: act.filter(r => r.fecha >= d.desde && r.fecha <= d.hasta).map(r => ({fecha:r.fecha,ini:r.ini,fin:r.fin,profesional:r.profesional})), bloqueos: db.b, libres: (db.bl || []).map(l => ({fecha: l.fecha, pro: l.pro}))};
+    case 'ocupado': return {ok:true, reservas: act.filter(r => r.fecha >= d.desde && r.fecha <= d.hasta).map(r => ({fecha:r.fecha,ini:r.ini,fin:r.fin,profesional:r.profesional})), bloqueos: db.b, libres: (db.bl || []).map(l => ({fecha: l.fecha, pro: l.pro, turno: l.turno || ''}))};
     case 'espera': { if (normTel(d.telefono).length !== 9 || !d.nombre) throw new Error('Faltan nombre o teléfono (9 dígitos)');
       const e1 = {id: 'E' + code().slice(0,5), creado: ahoraTxt(), fecha: d.fecha, nombre: d.nombre, telefono: normTel(d.telefono), servicios: d.servicios, profesional: d.profesional || '', estado: 'esperando'};
       (db.e ||= []).push(e1); demoAviso(db, 'espera', e1.profesional, e1.nombre + ' quedó en lista de espera para el ' + fLarga(e1.fecha) + ' · ' + e1.servicios, e1.id); save(); return {ok:true, id: e1.id}; }
@@ -1045,16 +1055,21 @@ function demo(action, d) {
   switch (action) {
     case 'login': return {ok:true, rol: u.rol, pro: u.pro};
     case 'avisos': return {ok:true, avisos: avs()};
-    case 'admin_inicio': return {ok:true, rol: u.rol, pro: u.pro, servicios: db.s, transferencia: db.k.transferencia, reservas: db.r.filter(r => r.fecha >= d.desde && r.fecha <= d.hasta && mias(r)), bloqueos: db.b, libres: (db.bl || []).map(l => ({fecha: l.fecha, pro: l.pro, motivo: l.motivo})), espera: (db.e || []).filter(x => x.estado === 'esperando' && x.fecha >= d.desde && x.fecha <= d.hasta), avisos: avs(), profesionales: prs.filter(p => p.activa).map(p => p.n), todas: prs.map(p => p.n)};
-    case 'admin_rango': return {ok:true, reservas: db.r.filter(r => r.fecha >= d.desde && r.fecha <= d.hasta && mias(r)), bloqueos: db.b, libres: (db.bl || []).map(l => ({fecha: l.fecha, pro: l.pro, motivo: l.motivo})), espera: (db.e || []).filter(x => x.estado === 'esperando' && x.fecha >= d.desde && x.fecha <= d.hasta)};
+    case 'admin_inicio': return {ok:true, rol: u.rol, pro: u.pro, servicios: db.s, transferencia: db.k.transferencia, reservas: db.r.filter(r => r.fecha >= d.desde && r.fecha <= d.hasta && mias(r)), bloqueos: db.b, libres: (db.bl || []).map(l => ({fecha: l.fecha, pro: l.pro, turno: l.turno || '', motivo: l.motivo})), espera: (db.e || []).filter(x => x.estado === 'esperando' && x.fecha >= d.desde && x.fecha <= d.hasta), avisos: avs(), profesionales: prs.filter(p => p.activa).map(p => p.n), todas: prs.map(p => p.n)};
+    case 'admin_rango': return {ok:true, reservas: db.r.filter(r => r.fecha >= d.desde && r.fecha <= d.hasta && mias(r)), bloqueos: db.b, libres: (db.bl || []).map(l => ({fecha: l.fecha, pro: l.pro, turno: l.turno || '', motivo: l.motivo})), espera: (db.e || []).filter(x => x.estado === 'esperando' && x.fecha >= d.desde && x.fecha <= d.hasta)};
     case 'admin_reservar': { d.quien = u.pro; const r = demoCrear(d, 'salón'); return {ok:true, id: r.id, profesional: r.profesional}; }
     case 'admin_estado': find().estado = d.valor; save(); return {ok:true};
     case 'admin_pago': find().pago = d.valor; save(); return {ok:true};
     case 'admin_precio': find().precio = String(Math.max(0, Math.round(+d.valor || 0))); save(); return {ok:true};
     case 'bloquear': { let f = d.fecha; const h = d.hasta && d.hasta >= d.fecha ? d.hasta : d.fecha;
-      while (f <= h) { if (!d.profesional) { if (!db.b.includes(f)) db.b.push(f); } else if (!(db.bl ||= []).some(l => l.fecha === f && l.pro === d.profesional)) db.bl.push({fecha: f, pro: d.profesional, motivo: d.motivo || ''}); f = addDays(f, 1); }
+      while (f <= h) { if (!d.profesional && !d.turno) { if (!db.b.includes(f)) db.b.push(f); } else if (!(db.bl ||= []).some(l => l.fecha === f && l.pro === (d.profesional || '') && (l.turno || '') === (d.turno || ''))) db.bl.push({fecha: f, pro: d.profesional || '', turno: d.turno || '', motivo: d.motivo || ''}); f = addDays(f, 1); }
       save(); return {ok:true}; }
-    case 'desbloquear': if (!d.profesional) db.b = db.b.filter(f => f !== d.fecha); else db.bl = (db.bl || []).filter(l => !(l.fecha === d.fecha && l.pro === d.profesional)); save(); return {ok:true};
+    case 'desbloquear': if (!d.profesional && !d.turno) db.b = db.b.filter(f => f !== d.fecha); else db.bl = (db.bl || []).filter(l => !(l.fecha === d.fecha && l.pro === (d.profesional || '') && (l.turno || '') === (d.turno || ''))); save(); return {ok:true};
+    case 'admin_mover': { const r = db.r.find(x => x.id === d.id && x.estado === 'confirmada'); if (!r) throw new Error('No encontramos esa hora');
+      const t = toMin(r.fin) - toMin(r.ini); r.estado = 'cancelada'; let n;
+      try { n = demoCrear({fecha: d.fecha, ini: d.ini, fin: toHM(toMin(d.ini) + t), ids: r.ids, servicios: r.servicios, nombre: r.nombre, telefono: r.telefono, email: r.email, nota: r.nota, para: r.para, profesional: d.profesional, forzar: d.forzar}, 'salón'); }
+      catch(err) { r.estado = 'confirmada'; save(); throw err; }
+      n.pago = r.pago; n.precio = r.precio; demoEspera(db, r); save(); return {ok:true, id: n.id, profesional: n.profesional}; }
     case 'admin_promos': return {ok:true, promos: db.pm || []};
     case 'guardar_promo': { const x = {...d.promo, codigo: String(d.promo.codigo || '').toUpperCase()}; db.pm ||= []; const i = db.pm.findIndex(y => y.id === x.id), prev = i >= 0 ? db.pm[i] : {};
       x.id ||= 'P' + code().slice(0,5); x.foto = d.quitarFoto ? '' : d.foto || prev.foto || ''; if (i >= 0) db.pm[i] = x; else db.pm.push(x); save(); return {ok:true, promos: db.pm}; }
@@ -1091,16 +1106,18 @@ const totalPrecio = () => [...st.sel].reduce((a,id) => a + (+byId()[id]?.precio 
 const nombres = () => [...st.sel].map(id => byId()[id].n).join(', ');
 const dias = () => { const out = [], d = new Date(); d.setHours(0,0,0,0); for (let i = 0; i <= DIAS_ADELANTE; i++) { out.push(new Date(d)); d.setDate(d.getDate()+1); } return out; };
 /* Hasta qué hora se agenda cada servicio (minutos antes del cierre). 0 = solo al abrir (10:00 / 16:00) */
-const ULTIMA_BASE = {balayage: 0, alisado: 150};
+const ULTIMA_BASE = {balayage: 0, balayage_xl: 0, babylights: 0, micromechas: 0, alisado: 150};
 const ultS = s => s.ult != null && s.ult !== '' ? +s.ult : (ULTIMA_BASE[s.id] ?? 30);
 const ULT_OPC = [[30, 'Hasta 13:30 / 19:30'], [60, 'Hasta 13:00 / 19:00'], [90, 'Hasta 12:30 / 18:30'], [120, 'Hasta 12:00 / 18:00'], [150, 'Hasta 11:30 / 17:30'], [180, 'Hasta 11:00 / 17:00'], [0, 'Solo 10:00 y 16:00']];
 const limiteDe = ids => { const sv = ids.map(id => SERV.find(x => x.id === id)).filter(Boolean); return sv.some(s => ultS(s) === 0) ? 0 : Math.max(PASO, ...sv.map(ultS)); };
-const fueraDia = (ocup, fecha) => (ocup.libres || []).filter(l => l.fecha === fecha).map(l => l.pro);
+const fueraDia = (ocup, fecha) => (ocup.libres || []).filter(l => l.fecha === fecha && l.pro && !l.turno).map(l => l.pro);   // día completo libre
+// ¿La profesional p no atiende a la hora m? (día libre, turno libre, o salón cerrado ese turno)
+const fueraEn = (ocup, fecha, p, m) => (ocup.libres || []).some(l => l.fecha === fecha && (l.pro === p || !l.pro) && (!l.turno || (l.turno === 'mañana' ? m < 900 : m >= 900)));
 function horasDe(fecha, t, ocup, web = true, cands = st.pro ? [st.pro] : permitidas([...st.sel]), ids = [...st.sel]) {
   const d = parseYmd(fecha), bl = HORARIO[d.getDay()]; if (!bl || ocup.bloqueos.includes(fecha)) return [];
   const fuera = fueraDia(ocup, fecha); cands = cands.filter(p => !fuera.includes(p)); if (!cands.length) return [];
   const now = new Date(), hoy = ymd(now) === fecha, ya = now.getHours()*60 + now.getMinutes() + (web ? ANTICIPACION_MIN : 0), out = [], lim = limiteDe(ids);
-  for (const [a,b] of bl) for (let m = a; lim === 0 ? m === a : m + lim <= b; m += PASO) { if (hoy && m < ya) continue; if (cands.some(p => libre(ocup.reservas, fecha, m, m+t, p))) out.push(m); }
+  for (const [a,b] of bl) for (let m = a; lim === 0 ? m === a : m + lim <= b; m += PASO) { if (hoy && m < ya) continue; if (cands.some(p => !fueraEn(ocup, fecha, p, m) && libre(ocup.reservas, fecha, m, m+t, p))) out.push(m); }
   return out;
 }
 // Hombre: servicios con "varón/hombre" en el nombre + algunos que también hacen a hombres
@@ -1138,7 +1155,7 @@ function renderDays() {
   $('#days').querySelector('[aria-pressed=true]')?.scrollIntoView({inline:'center',block:'nearest'});
 }
 // Otra profesional que puede atender a esa hora (cuando la elegida está ocupada)
-const otraLibre = (fecha, m, ocup, pro, ids) => permitidas(ids).find(p => p !== pro && !fueraDia(ocup, fecha).includes(p) && libre(ocup.reservas, fecha, m, m, p));
+const otraLibre = (fecha, m, ocup, pro, ids) => permitidas(ids).find(p => p !== pro && !fueraEn(ocup, fecha, p, m) && libre(ocup.reservas, fecha, m, m, p));
 const esperaHTML = () => st.reag ? '' : `<details class="espera" id="espBox"><summary>¿Ninguna hora te sirve este día? Anótate en la lista de espera</summary>
   <p class="mini">Si alguien cancela el ${esc(fLarga(st.fecha))}, el salón te escribe por WhatsApp.</p>
   <div class="espf"><input id="espNom" placeholder="Tu nombre" autocomplete="name" value="${esc(store.get('sdb_nom') || '')}"><input id="espTel" type="tel" inputmode="tel" placeholder="+56 9 1234 5678" autocomplete="tel" value="${esc(store.get('sdb_tel') || '')}">
@@ -1406,14 +1423,14 @@ function renderDia() {
     <span><a href="${wa(x.telefono)}" target="_blank" rel="noopener">WhatsApp +56 ${esc(x.telefono)}</a>${x.email ? ' · ' + esc(x.email) : ''} · <button class="lnk" data-ficha="${esc(x.telefono)}">Ver ficha</button></span>
     ${x.nota ? `<span>“${esc(x.nota)}”</span>` : ''}${x.codigo ? `<span>🏷 Código ${esc(x.codigo)}</span>` : ''}
     <div>${estChip(x.estado)}${+x.precio ? `<span class="chipst">${pesos(x.precio)}</span>` : ''}${pagoChip(x.pago)}${x.origen === 'salón' ? '<span class="chipst">Agendó el salón</span>' : ''}</div>
-    <div class="acts"><button data-val="${esc(x.id)}" data-p="${esc(+x.precio || 0)}">Valor cobrado</button>${x.pago !== 'pagado' ? `<button data-pago="pagado" data-id="${esc(x.id)}">Marcar pagado</button>` : `<button data-pago="en salón" data-id="${esc(x.id)}">Quitar pagado</button>`}
+    <div class="acts">${x.estado === 'confirmada' ? `<button data-mover="${esc(x.id)}">Cambiar día u hora</button>` : ''}<button data-val="${esc(x.id)}" data-p="${esc(+x.precio || 0)}">Valor cobrado</button>${x.pago !== 'pagado' ? `<button data-pago="pagado" data-id="${esc(x.id)}">Marcar pagado</button>` : `<button data-pago="en salón" data-id="${esc(x.id)}">Quitar pagado</button>`}
       ${x.estado !== 'asistió' ? `<button data-est="asistió" data-id="${esc(x.id)}">Asistió</button>` : ''}${x.estado !== 'no asistió' ? `<button data-est="no asistió" data-id="${esc(x.id)}">No asistió</button>` : ''}
       ${x.estado !== 'confirmada' ? `<button data-est="confirmada" data-id="${esc(x.id)}">Volver a confirmada</button>` : ''}${x.estado !== 'cancelada' ? `<button class="del" data-est="cancelada" data-id="${esc(x.id)}">Cancelar</button>` : ''}</div>
     </div></div>`).join('') : `<div class="empty">${bloq ? 'Día bloqueado: nadie puede agendar.' : 'Sin horas este día.'}</div>`;
   $('#dBloqs').innerHTML = (bloq ? `<div class="bloqrow"><span>🔒 Salón cerrado este día</span><button class="lnk" data-desb="">Abrir</button></div>` : '')
-    + libres.map(l => `<div class="bloqrow"><span>🌴 Día libre: <b>${esc(l.pro)}</b>${l.motivo ? ' · ' + esc(l.motivo) : ''}</span><button class="lnk" data-desb="${esc(l.pro)}">Quitar</button></div>`).join('');
-  $('#dbPro').innerHTML = `<option value="">Todo el salón (nadie atiende)</option>` + PROS.filter(p => !libres.some(l => l.pro === p)).map(p => `<option>${esc(p)}</option>`).join('');
-  $('#dbHasta').min = f; $('#dbHasta').value = '';
+    + libres.map(l => `<div class="bloqrow"><span>${l.pro ? '🌴 ' + (l.turno ? 'Libre en la ' + l.turno : 'Día libre') + ': <b>' + esc(l.pro) + '</b>' : '🔒 Salón cerrado en la ' + esc(l.turno)}${l.motivo ? ' · ' + esc(l.motivo) : ''}</span><button class="lnk" data-desb="${esc(l.pro)}" data-turno="${esc(l.turno || '')}">Quitar</button></div>`).join('');
+  $('#dbPro').innerHTML = `<option value="">Todo el salón (nadie atiende)</option>` + PROS.map(p => `<option>${esc(p)}</option>`).join('');
+  $('#dbHasta').min = f; $('#dbHasta').value = f;
   const esp = (ad.data.espera || []).filter(x => x.fecha === f && (ad.rol !== 'pro' || !x.profesional || x.profesional === ad.perfil));
   $('#dEspera').innerHTML = esp.length ? `<h4 class="esph">⏳ Lista de espera (${esp.length})</h4>` + esp.map(x => `<div class="esprow"><div><b>${esc(x.nombre)}</b><small>${esc(x.servicios)}${x.profesional ? ' · con ' + esc(corto(x.profesional)) : ''}</small></div>
     <div class="acts"><a class="ghost small" target="_blank" rel="noopener" href="${wa(x.telefono)}?text=${encodeURIComponent(`Hola ${x.nombre.split(' ')[0]}! Te escribimos de Salón Secretos de Belleza: se liberó una hora el ${fLarga(f).toLowerCase()}. ¿Te sirve?`)}">WhatsApp</a>
@@ -1842,7 +1859,40 @@ $('#aPro').addEventListener('click', e => { const c = e.target.closest('button')
 $('#cal').addEventListener('click', e => { const b = e.target.closest('.cd'); if (!b) return; ad.fecha = b.dataset.f;
   const d = parseYmd(ad.fecha); if (d.getMonth() !== ad.mes.getMonth()) { ad.mes = new Date(d.getFullYear(), d.getMonth(), 1); cargarMes(); return; }
   renderCal(); renderDia(); if (innerWidth < 900) $('#dT').scrollIntoView({behavior:'smooth', block:'start'}); });
+/* Cambiar día / hora / profesional de una hora desde el panel */
+async function moverHoras(box) {
+  const x = ad.mov, f = box.querySelector('[data-mf]').value, pro = box.querySelector('[data-mp]').value, sel = box.querySelector('[data-mh]');
+  sel.innerHTML = '<option>Cargando…</option>';
+  let oc = {reservas: [], bloqueos: [], libres: []}; try { oc = await call('ocupado', {desde: f, hasta: f}); } catch(e) {}
+  oc.reservas = oc.reservas.filter(r => !(r.fecha === x.fecha && r.ini === x.ini && r.profesional === x.profesional));   // su propia hora no cuenta
+  const ids = String(x.ids || '').split(',').filter(Boolean), t = toMin(x.fin) - toMin(x.ini);
+  const hs = horasDe(f, t, oc, false, [pro], ids.length ? ids : ['x']);
+  sel.innerHTML = (hs.length ? hs.map(m => `<option value="${toHM(m)}">${toHM(m)}</option>`).join('') : '<option value="">Sin horas libres ese día</option>') + '<option value="otra">Otra hora…</option>';
+  if (f === x.fecha && pro === x.profesional) sel.value = hs.includes(toMin(x.ini)) ? x.ini : sel.value;
+  box.querySelector('[data-mo]').hidden = sel.value !== 'otra';
+}
+$('#dList').addEventListener('change', e => { const box = e.target.closest('.movbox'); if (!box) return;
+  if (e.target.matches('[data-mf],[data-mp]')) moverHoras(box);
+  if (e.target.matches('[data-mh]')) box.querySelector('[data-mo]').hidden = e.target.value !== 'otra'; });
 $('#dList').addEventListener('click', async e => {
+  const mv = e.target.closest('button[data-mover]');
+  if (mv) { const x = (ad.data.reservas || []).find(r => r.id === mv.dataset.mover); if (!x) return; ad.mov = x; document.querySelectorAll('.movbox').forEach(b => b.remove());
+    const ids = String(x.ids || '').split(',').filter(Boolean), perm = (ids.length ? permitidas(ids) : PROS).filter(p => ad.rol !== 'pro' || p === ad.perfil);
+    mv.closest('.acts').insertAdjacentHTML('afterend', `<div class="movbox"><b>Mover la hora de ${esc(x.para || x.nombre)}</b>
+      <div class="movf"><label>Día<input type="date" data-mf value="${esc(x.fecha)}" min="${ymd(new Date())}"></label>
+      <label>Profesional<select data-mp>${perm.map(p => `<option ${p === x.profesional ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
+      <label>Hora<select data-mh></select></label><label data-mo hidden>Hora a mano<input type="time" data-mt step="900"></label></div>
+      <div class="row" style="justify-content:flex-start;gap:8px"><button class="btn small" data-movok>Guardar cambio</button><button class="ghost small" data-movno>No cambiar</button></div><div class="err" data-merr></div></div>`);
+    moverHoras(mv.closest('.bk').querySelector('.movbox')); return; }
+  if (e.target.closest('[data-movno]')) { e.target.closest('.movbox').remove(); return; }
+  const ok = e.target.closest('[data-movok]');
+  if (ok) { const box = ok.closest('.movbox'), hv = box.querySelector('[data-mh]').value, otra = hv === 'otra', ini = otra ? box.querySelector('[data-mt]').value : hv;
+    if (!ini) { box.querySelector('[data-merr]').textContent = 'Elige la nueva hora.'; return; }
+    ok.disabled = true; ok.textContent = 'Guardando…';
+    try { await adm('admin_mover', {id: ad.mov.id, fecha: box.querySelector('[data-mf]').value, ini, profesional: box.querySelector('[data-mp]').value, forzar: otra});
+      ad.fecha = box.querySelector('[data-mf]').value; await cargarMes(); }
+    catch(err) { box.querySelector('[data-merr]').textContent = err.message; ok.disabled = false; ok.textContent = 'Guardar cambio'; }
+    return; }
   const v = e.target.closest('button[data-val]');
   if (v) { const box = v.closest('.t'); if (box.querySelector('.valbox')) return;
     box.insertAdjacentHTML('beforeend', `<div class="valbox" style="display:flex;gap:6px;margin-top:8px"><input type="number" min="0" step="500" value="${esc(v.dataset.p)}" aria-label="Valor cobrado" style="max-width:160px;min-height:40px"><button class="btn small" data-save="${esc(v.dataset.val)}">Guardar</button></div>`); return; }
@@ -1858,10 +1908,10 @@ $('#wList').addEventListener('click', e => { const x = e.target.closest('[data-f
   const d = parseYmd(ad.fecha); if (d.getMonth() !== ad.mes.getMonth()) { ad.mes = new Date(d.getFullYear(), d.getMonth(), 1); cargarMes(); } else { renderCal(); renderDia(); }
   $('#dT').scrollIntoView({behavior: 'smooth', block: 'start'}); });
 $('#dBlock').addEventListener('click', async () => { const pro = $('#dbPro').value, b = $('#dBlock'); b.disabled = true;
-  try { await adm('bloquear', {fecha: ad.fecha, hasta: $('#dbHasta').value, profesional: pro, motivo: $('#dbMotivo').value.trim()}); $('#dbMotivo').value = ''; $('#dBloqBox').open = false; await cargarMes(); }
+  try { await adm('bloquear', {fecha: ad.fecha, hasta: $('#dbHasta').value, profesional: pro, turno: $('#dbTurno').value, motivo: $('#dbMotivo').value.trim()}); $('#dbTurno').value = ''; $('#dbMotivo').value = ''; $('#dBloqBox').open = false; await cargarMes(); }
   catch(err) { alertBox(err.message); } finally { b.disabled = false; } });
 $('#dBloqs').addEventListener('click', async e => { const b = e.target.closest('[data-desb]'); if (!b) return; b.disabled = true;
-  try { await adm('desbloquear', {fecha: ad.fecha, profesional: b.dataset.desb}); await cargarMes(); } catch(err) { alertBox(err.message); b.disabled = false; } });
+  try { await adm('desbloquear', {fecha: ad.fecha, profesional: b.dataset.desb, turno: b.dataset.turno || ''}); await cargarMes(); } catch(err) { alertBox(err.message); b.disabled = false; } });
 $('#dEspera').addEventListener('click', async e => { const b = e.target.closest('[data-esp]'); if (!b) return; b.disabled = true;
   try { await adm('admin_espera', {id: b.dataset.id, estado: b.dataset.esp}); ad.data.espera = (ad.data.espera || []).filter(x => x.id !== b.dataset.id); renderDia(); renderCal(); } catch(err) { alertBox(err.message); b.disabled = false; } });
 /* --- Ficha de clienta --- */
