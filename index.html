@@ -1117,7 +1117,8 @@ function horasDe(fecha, t, ocup, web = true, cands = st.pro ? [st.pro] : permiti
   const d = parseYmd(fecha), bl = HORARIO[d.getDay()]; if (!bl || ocup.bloqueos.includes(fecha)) return [];
   const fuera = fueraDia(ocup, fecha); cands = cands.filter(p => !fuera.includes(p)); if (!cands.length) return [];
   const now = new Date(), hoy = ymd(now) === fecha, ya = now.getHours()*60 + now.getMinutes() + (web ? ANTICIPACION_MIN : 0), out = [], lim = limiteDe(ids);
-  for (const [a,b] of bl) for (let m = a; lim === 0 ? m === a : m + lim <= b; m += PASO) { if (hoy && m < ya) continue; if (cands.some(p => !fueraEn(ocup, fecha, p, m) && libre(ocup.reservas, fecha, m, m+t, p))) out.push(m); }
+  // todo lo elegido debe terminar antes del cierre del bloque; si dura más que el bloque, solo al abrir
+  for (const [a,b] of bl) for (let m = a, fin = lim === 0 ? 0 : Math.max(lim, Math.min(t, b - a)); lim === 0 ? m === a : m + fin <= b; m += PASO) { if (hoy && m < ya) continue; if (cands.some(p => !fueraEn(ocup, fecha, p, m) && libre(ocup.reservas, fecha, m, m+t, p))) out.push(m); }
   return out;
 }
 // Hombre: servicios con "varón/hombre" en el nombre + algunos que también hacen a hombres
