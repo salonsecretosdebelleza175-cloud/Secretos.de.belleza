@@ -413,6 +413,7 @@ body.adm .top{padding-bottom:0}
 .movbox{margin-top:12px;padding:12px;border:1px solid var(--cel3);border-radius:14px;background:var(--soft);display:grid;gap:10px}
 .movf{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .movf label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.vercanc{display:block;margin:6px 0 4px;font-size:14px}
 </style>
 <body>
 <div class="top">
@@ -1419,7 +1420,9 @@ function renderDia() {
   const act = rs.filter(r => ACT.includes(r.estado)), bloq = ad.data.bloqueos.includes(f), libres = (ad.data.libres || []).filter(l => l.fecha === f);
   $('#dT').textContent = fLarga(f);
   $('#dSum').textContent = bloq ? 'Día bloqueado' : `${act.length} hora${act.length === 1 ? '' : 's'}` + (act.some(r => +r.precio) ? ` · ${pesos(act.reduce((t,r) => t + (+r.precio||0), 0))}` : '');
-  $('#dList').innerHTML = rs.length ? rs.map(x => `<div class="bk st-${x.estado === 'no asistió' ? 'no' : esc(x.estado)}"><div class="h">${esc(x.ini)}</div><div class="t">
+  // Las canceladas y movidas no ocupan la pantalla: se ven solo si se piden
+  const canc = rs.filter(r => r.estado === 'cancelada'), vis = ad.verCanc ? rs : rs.filter(r => r.estado !== 'cancelada');
+  $('#dList').innerHTML = (vis.length ? vis.map(x => `<div class="bk st-${x.estado === 'no asistió' ? 'no' : esc(x.estado)}"><div class="h">${esc(x.ini)}</div><div class="t">
     <b style="font-weight:500">${x.para ? esc(x.para) + ' <small class="agendo">(agendó ' + esc(x.nombre) + ')</small>' : esc(x.nombre)}</b><span>${esc(x.servicios)} · hasta ${esc(x.fin)}</span><span style="color:var(--cel3)">Con ${esc(x.profesional || 'sin asignar')}</span>
     <span><a href="${wa(x.telefono)}" target="_blank" rel="noopener">WhatsApp +56 ${esc(x.telefono)}</a>${x.email ? ' · ' + esc(x.email) : ''} · <button class="lnk" data-ficha="${esc(x.telefono)}">Ver ficha</button></span>
     ${x.nota ? `<span>“${esc(x.nota)}”</span>` : ''}${x.codigo ? `<span>🏷 Código ${esc(x.codigo)}</span>` : ''}
@@ -1427,7 +1430,8 @@ function renderDia() {
     <div class="acts">${x.estado === 'confirmada' ? `<button data-mover="${esc(x.id)}">Cambiar día u hora</button>` : ''}<button data-val="${esc(x.id)}" data-p="${esc(+x.precio || 0)}">Valor cobrado</button>${x.pago !== 'pagado' ? `<button data-pago="pagado" data-id="${esc(x.id)}">Marcar pagado</button>` : `<button data-pago="en salón" data-id="${esc(x.id)}">Quitar pagado</button>`}
       ${x.estado !== 'asistió' ? `<button data-est="asistió" data-id="${esc(x.id)}">Asistió</button>` : ''}${x.estado !== 'no asistió' ? `<button data-est="no asistió" data-id="${esc(x.id)}">No asistió</button>` : ''}
       ${x.estado !== 'confirmada' ? `<button data-est="confirmada" data-id="${esc(x.id)}">Volver a confirmada</button>` : ''}${x.estado !== 'cancelada' ? `<button class="del" data-est="cancelada" data-id="${esc(x.id)}">Cancelar</button>` : ''}</div>
-    </div></div>`).join('') : `<div class="empty">${bloq ? 'Día bloqueado: nadie puede agendar.' : 'Sin horas este día.'}</div>`;
+    </div></div>`).join('') : `<div class="empty">${bloq ? 'Día bloqueado: nadie puede agendar.' : 'Sin horas este día.'}</div>`)
+    + (canc.length ? `<button class="lnk vercanc" data-vercanc>${ad.verCanc ? 'Ocultar canceladas y movidas' : `Ver canceladas y movidas (${canc.length})`}</button>` : '');
   $('#dBloqs').innerHTML = (bloq ? `<div class="bloqrow"><span>🔒 Salón cerrado este día</span><button class="lnk" data-desb="">Abrir</button></div>` : '')
     + libres.map(l => `<div class="bloqrow"><span>${l.pro ? '🌴 ' + (l.turno ? 'Libre en la ' + l.turno : 'Día libre') + ': <b>' + esc(l.pro) + '</b>' : '🔒 Salón cerrado en la ' + esc(l.turno)}${l.motivo ? ' · ' + esc(l.motivo) : ''}</span><button class="lnk" data-desb="${esc(l.pro)}" data-turno="${esc(l.turno || '')}">Quitar</button></div>`).join('');
   $('#dbPro').innerHTML = `<option value="">Todo el salón (nadie atiende)</option>` + PROS.map(p => `<option>${esc(p)}</option>`).join('');
@@ -1876,6 +1880,7 @@ $('#dList').addEventListener('change', e => { const box = e.target.closest('.mov
   if (e.target.matches('[data-mf],[data-mp]')) moverHoras(box);
   if (e.target.matches('[data-mh]')) box.querySelector('[data-mo]').hidden = e.target.value !== 'otra'; });
 $('#dList').addEventListener('click', async e => {
+  if (e.target.closest('[data-vercanc]')) { ad.verCanc = !ad.verCanc; renderDia(); return; }
   const mv = e.target.closest('button[data-mover]');
   if (mv) { const x = (ad.data.reservas || []).find(r => r.id === mv.dataset.mover); if (!x) return; ad.mov = x; document.querySelectorAll('.movbox').forEach(b => b.remove());
     const ids = String(x.ids || '').split(',').filter(Boolean), perm = (ids.length ? permitidas(ids) : PROS).filter(p => ad.rol !== 'pro' || p === ad.perfil);
