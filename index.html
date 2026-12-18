@@ -415,6 +415,20 @@ body.adm .top{padding-bottom:0}
 .movf label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
 .vercanc{display:block;margin:6px 0 4px;font-size:14px}
 #sBody select[data-k=oc]{min-width:110px;min-height:44px;font-size:14px}
+/* ---- tutorial guiado ---- */
+.ahbtn{display:flex;gap:8px}
+#tourBtn{font:600 20px Jost,sans-serif}
+#tour{position:fixed;inset:0;z-index:1000}
+#tour[hidden]{display:none}
+#tourHole{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgb(0 0 0/.62);outline:3px solid #2fa9b2;outline-offset:2px;pointer-events:none;transition:top .25s,left .25s,width .25s,height .25s}
+#tourCard{position:fixed;left:12px;right:12px;bottom:14px;max-width:440px;margin:0 auto;background:var(--card);color:var(--ink);border-radius:18px;padding:16px 18px;box-shadow:0 12px 40px rgb(0 0 0/.35);outline:none;border:1px solid var(--line)}
+#tourCard.arriba{bottom:auto;top:14px}
+#tourCard.centro{top:50%;bottom:auto;transform:translateY(-50%)}
+#tourCard h3{font:400 22px Federo,serif;margin:4px 0 6px}
+#tourCard p{margin:0 0 12px;line-height:1.45;font-size:15px}
+.tbtns{display:flex;align-items:center;gap:8px}.tbtns span{flex:1}
+body.touron #soporte{display:none}
+@media(prefers-reduced-motion:reduce){#tourHole{transition:none}}
 </style>
 <body>
 <div class="top">
@@ -598,7 +612,8 @@ body.adm .top{padding-bottom:0}
     <div id="apanel" hidden>
       <div class="ahdr">
         <button class="yo" id="yo" aria-label="Cerrar sesión"><span class="av" id="yoAv"></span><span><b id="yoNom"></b><small>Cerrar sesión</small></span></button>
-        <button class="bell" id="campana" aria-label="Avisos y recordatorios" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="bbadge" id="bBadge" hidden></span></button>
+ <div class="ahbtn"><button class="bell" id="tourBtn" aria-label="Tutorial del panel" title="Tutorial">?</button>
+        <button class="bell" id="campana" aria-label="Avisos y recordatorios" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="bbadge" id="bBadge" hidden></span></button></div>
       </div>
       <div class="bpanel" id="bPanel" hidden>
         <div class="bhead"><h3>Recordatorios</h3><span class="mini" id="recDia"></span></div>
@@ -1395,6 +1410,7 @@ async function entrarPanel(desdeLogin) {
   const x = await adm('admin_inicio', r);
   SERV = x.servicios; TRANSF = x.transferencia; if (x.profesionales?.length) PROS = x.profesionales; if (x.todas?.length) PROS_TODAS = x.todas; ad.rol = x.rol; aplicarRol(); ad.data = {reservas: x.reservas, bloqueos: x.bloqueos, libres: x.libres || [], espera: x.espera || []}; ad.recData = x.reservas; ad.avisos = x.avisos || []; guardarCache(r, x);
   mostrar(); renderCal(); renderDia(); actualizarCampana(); estadoCal('');
+  if (!store.get('sdb_tour') && ad.rol === 'admin') setTimeout(tourInicio, 600);
 }
 
 /* --- Calendario --- */
@@ -1931,6 +1947,80 @@ $('#dBloqs').addEventListener('click', async e => { const b = e.target.closest('
   try { await adm('desbloquear', {fecha: ad.fecha, profesional: b.dataset.desb, turno: b.dataset.turno || ''}); await cargarMes(); } catch(err) { alertBox(err.message); b.disabled = false; } });
 $('#dEspera').addEventListener('click', async e => { const b = e.target.closest('[data-esp]'); if (!b) return; b.disabled = true;
   try { await adm('admin_espera', {id: b.dataset.id, estado: b.dataset.esp}); ad.data.espera = (ad.data.espera || []).filter(x => x.id !== b.dataset.id); renderDia(); renderCal(); } catch(err) { alertBox(err.message); b.disabled = false; } });
+/* ================= TUTORIAL GUIADO DEL PANEL ================= */
+const TOUR = [
+  {t: '👋 Bienvenida al panel', d: 'Te muestro en un par de minutos todo lo que puedes hacer aquí. Avanza con "Siguiente" o sal cuando quieras. Para volver a verlo, toca el botón ? de arriba.'},
+  {tab: 'agenda', sel: '#atabs', t: 'Las pestañas', d: 'Agenda (calendario), Agendar clienta, Reportes, Clientas, Tienda, Promociones y Precios y ajustes. Te las muestro una por una.'},
+  {tab: 'agenda', sel: '#campana', t: '🔔 La campanita', d: 'Te avisa de reservas nuevas, cambios de hora, cancelaciones, transferencias, pedidos y lista de espera. También muestra las clientas de mañana con un botón para recordarles su hora por WhatsApp. El número rojo cuenta lo pendiente.'},
+  {tab: 'agenda', sel: '#aPro', t: 'Ver la agenda de cada una', d: 'Elige "Todas" o el nombre de una profesional para ver solo sus horas.'},
+  {tab: 'agenda', sel: '#cal', t: 'Calendario del mes', d: 'Cada número chico es la cantidad de horas del día y la barrita muestra qué tan lleno está. 🌴 = alguien tiene día libre, ⏳ = hay lista de espera. Toca un día para ver sus horas. Las flechas cambian de mes.'},
+  {tab: 'agenda', sel: '#dList .bk', t: 'Cada hora agendada', d: 'Muestra la hora, la clienta, el servicio y con quién. Toca "WhatsApp" para escribirle y "Ver ficha" para ver su historial y anotar su fórmula de color.'},
+  {tab: 'agenda', sel: '#dList [data-mover]', t: 'Cambiar día u hora', d: 'Para mover una hora: eliges el nuevo día, la profesional y la hora. La hora antigua queda libre y, si alguien estaba en lista de espera, te llega el aviso.'},
+  {tab: 'agenda', sel: '#dList .bk .acts', t: 'Botones de cada hora', d: '"Valor cobrado": lo que realmente cobraste (va a los reportes). "Marcar pagado". "Asistió" o "No asistió". "Cancelar" libera la hora. Las canceladas quedan escondidas; se ven con "Ver canceladas y movidas".'},
+  {tab: 'agenda', sel: '#dEspera', t: '⏳ Lista de espera', d: 'Clientas que querían hora este día y no encontraron. Toca WhatsApp para ofrecerles una hora que se liberó, y "Listo" cuando ya las contactaste.'},
+  {tab: 'agenda', sel: '#dNueva', t: '+ Agendar este día', d: 'Atajo para agendar a una clienta directamente en el día que estás mirando.'},
+  {tab: 'agenda', sel: '#dBloqBox', t: 'Cerrar el día o dar día libre', d: 'Cierra el salón completo o da libre a una profesional: todo el día, solo la mañana o solo la tarde, incluso varios días seguidos (vacaciones). Las horas que ya estaban agendadas se mantienen.'},
+  {tab: 'agenda', sel: '#wList', t: 'Resto de la semana', d: 'Un resumen de las horas de los otros días de la semana, para tener todo a la vista.'},
+  {tab: 'nueva', sel: '#nNom', t: 'Agendar clienta: sus datos', d: 'Escribe el nombre y el teléfono. Si ya vino antes, la app te la sugiere para no escribir todo de nuevo.'},
+  {tab: 'nueva', sel: '#nServ', t: 'Servicios', d: 'Toca uno o varios servicios. La app suma el tiempo y el precio.'},
+  {tab: 'nueva', sel: '#nPro', t: 'Profesional', d: 'Elige con quién, o "La que esté libre". Solo aparecen las que hacen esos servicios.'},
+  {tab: 'nueva', sel: '#nHora', t: 'Hora (y "Otra hora…")', d: 'Aparecen las horas libres. Con "Otra hora…" escribes cualquier hora a mano: fuera de horario, días especiales o encima de otra hora. Tú siempre mandas.'},
+  {tab: 'nueva', sel: '#nGo', t: 'Agendar', d: 'Listo. Si la clienta dejó correo, le llega la confirmación.'},
+  {tab: 'rep', sel: '#rPer', t: 'Reportes: período', d: 'Elige semana, mes o un rango de fechas.'},
+  {tab: 'rep', sel: '#kpis', t: 'Números clave', d: 'Horas atendidas, ingresos, ticket promedio, inasistencias y más. Usa el "Valor cobrado" cuando lo anotas.'},
+  {tab: 'rep', sel: '#charts', t: 'Gráficos', d: 'Ingresos por día, por profesional y servicios más pedidos.'},
+  {tab: 'cli', sel: '#cBus', t: 'Clientas', d: 'Busca por nombre o teléfono. Cada clienta tiene "Ficha" (historial, gastado, fórmula de color) y "Agendar" para darle hora al tiro.'},
+  {tab: 'tienda', sel: '#oList', t: 'Tienda: pedidos', d: 'Los pedidos de productos que hacen las clientas para retirar en el salón. Márcalos como listos o entregados.'},
+  {tab: 'tienda', sel: '#fp', t: 'Agregar productos', d: 'Nombre, precio, stock y foto (la sacas con el celular). El stock baja solo con cada pedido.'},
+  {tab: 'promo', sel: '#pmFechas', t: 'Promociones: fechas importantes', d: 'Toca una fecha (Navidad, Día de la Madre…) y se llena sola la promoción con su afiche, código y fechas.'},
+  {tab: 'promo', sel: '.pmform', t: 'Tu promoción', d: 'Cambia título, texto, descuento y código. Elige "Generar afiche" o sube tu propia imagen. El afiche se muestra a las clientas solo en las fechas que elijas.'},
+  {tab: 'promo', sel: '#pmDesc', t: 'Descargar afiche', d: 'Baja el afiche como imagen para subirlo a Instagram.'},
+  {tab: 'aj', sel: '#sBuscar', t: 'Precios y ajustes: la lupa', d: 'Busca un servicio, o filtra por categoría, "Sin foto" o "No visibles".'},
+  {tab: 'aj', sel: '#sBody tr', t: 'Cada servicio', d: 'Foto, nombre, minutos, precio (o rango "desde/hasta"), quién lo hace, hasta qué hora se agenda, cuánto rato te ocupa (ej. empapelar un balayage = 2 h) y si se ve en la app.'},
+  {tab: 'aj', sel: '#sAdd', t: 'Agregar y guardar', d: '"+ Agregar servicio" crea uno nuevo. Después de cualquier cambio, toca "Guardar precios".'},
+  {tab: 'aj', sel: '#kTr', t: 'Datos de transferencia', d: 'Los datos bancarios que ven las clientas cuando eligen pagar por transferencia.'},
+  {tab: 'aj', sel: '#kClaves', t: 'Profesionales', d: 'Agrega a alguien nueva o desactiva a quien ya no trabaja (sus horas pasadas quedan en los reportes).'},
+  {tab: 'agenda', sel: '#tourBtn', t: '¡Listo! 🎉', d: 'Eso es todo. Cuando quieras repasar, toca este botón ?. Y si algo falla, el botón verde "Soporte" me escribe directo por WhatsApp.'},
+];
+let tourI = -1, tourRAF = 0;
+const tourEl = sel => { if (!sel) return null; const e = document.querySelector(sel); return e && e.offsetParent !== null && e.getBoundingClientRect().height > 4 ? e : null; };
+function tourPos() {
+  const st = TOUR[tourI]; if (!st) return; const e = tourEl(st.sel), hole = $('#tourHole'), card = $('#tourCard');
+  if (!e) { hole.style.cssText = 'top:50%;left:50%;width:0;height:0'; card.classList.add('centro'); card.classList.remove('arriba'); return; }
+  const r = e.getBoundingClientRect(), pad = 6, h = Math.min(r.height, innerHeight * .55);
+  Object.assign(hole.style, {top: (r.top - pad) + 'px', left: (r.left - pad) + 'px', width: (r.width + pad * 2) + 'px', height: (h + pad * 2) + 'px'});
+  card.classList.remove('centro'); card.classList.toggle('arriba', r.top + h / 2 > innerHeight * .55);
+}
+function tourLoop() { tourPos(); tourRAF = requestAnimationFrame(tourLoop); }
+async function tourIr(i, dir = 1) {
+  while (i >= 0 && i < TOUR.length) {
+    const st = TOUR[i];
+    if (st.tab && $('#a-' + st.tab)?.hidden) { abrirTab(st.tab); await new Promise(r => setTimeout(r, 450)); }
+    if (!st.sel || tourEl(st.sel)) break;
+    i += dir;   // si ese elemento no está (ej. no hay lista de espera hoy), se salta
+  }
+  if (i < 0 || i >= TOUR.length) return tourFin();
+  tourI = i; const st = TOUR[i], e = tourEl(st.sel);
+  if (e) e.scrollIntoView({behavior: 'auto', block: 'center'});
+  $('#tourT').textContent = st.t; $('#tourD').textContent = st.d; $('#tourN').textContent = `${i + 1} de ${TOUR.length}`;
+  $('#tourPrev').hidden = i === 0; $('#tourNext').textContent = i === TOUR.length - 1 ? 'Terminar' : i === 0 ? 'Empezar' : 'Siguiente';
+  $('#tourCard').focus();
+}
+function tourInicio() {
+  if (!$('#tour')) document.body.insertAdjacentHTML('beforeend', `<div id="tour" role="dialog" aria-modal="true" aria-labelledby="tourT"><div id="tourHole"></div>
+    <div id="tourCard" tabindex="-1"><span class="mini" id="tourN"></span><h3 id="tourT"></h3><p id="tourD"></p>
+    <div class="tbtns"><button class="lnk" id="tourSalir">Salir</button><span></span><button class="ghost small" id="tourPrev">Anterior</button><button class="btn small" id="tourNext">Siguiente</button></div></div></div>`);
+  $('#tour').hidden = false; document.body.classList.add('touron'); cancelAnimationFrame(tourRAF); tourLoop(); tourIr(0);
+}
+function tourFin() { if ($('#tour')) $('#tour').hidden = true; document.body.classList.remove('touron'); cancelAnimationFrame(tourRAF); tourI = -1; store.set('sdb_tour', '1'); abrirTab('agenda'); }
+document.addEventListener('click', e => {
+  if (e.target.closest('#tourBtn')) return tourInicio();
+  if (e.target.closest('#tourNext')) return tourI >= TOUR.length - 1 ? tourFin() : tourIr(tourI + 1, 1);
+  if (e.target.closest('#tourPrev')) return tourIr(tourI - 1, -1);
+  if (e.target.closest('#tourSalir')) return tourFin();
+});
+document.addEventListener('keydown', e => { if (tourI < 0) return; if (e.key === 'Escape') tourFin(); if (e.key === 'ArrowRight') $('#tourNext').click(); if (e.key === 'ArrowLeft' && tourI > 0) $('#tourPrev').click(); });
+
 /* --- Ficha de clienta --- */
 async function abrirFicha(tel) {
   const dlg = $('#ficha'); $('#fNom').textContent = 'Cargando…'; $('#fHist').innerHTML = ''; $('#fKpi').innerHTML = ''; $('#fNotas').value = ''; $('#fOk').textContent = ''; $('#fTel').textContent = '';
