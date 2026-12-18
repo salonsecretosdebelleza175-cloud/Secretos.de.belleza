@@ -374,7 +374,7 @@ body.adm .top{padding-bottom:0}
 /* Panel más ancho en computador y tabla de servicios con scroll si no cabe */
 @media(min-width:1100px){body.adm .panel{max-width:min(1360px,96vw)}}
 .tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
-@media(min-width:700px){.tscroll .tbl{min-width:1080px}}
+@media(min-width:700px){.tscroll .tbl{min-width:1200px}}
 .para{border:0;padding:0;margin:14px 0 4px;display:flex;flex-wrap:wrap;gap:8px 16px}
 .para legend{font-weight:500;margin-bottom:6px;padding:0;width:100%}
 .para .opt{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}
@@ -414,6 +414,7 @@ body.adm .top{padding-bottom:0}
 .movf{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .movf label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
 .vercanc{display:block;margin:6px 0 4px;font-size:14px}
+#sBody select[data-k=oc]{min-width:110px;min-height:44px;font-size:14px}
 </style>
 <body>
 <div class="top">
@@ -778,7 +779,7 @@ body.adm .top{padding-bottom:0}
           <select id="sCat" aria-label="Filtrar"></select>
           <span class="mini" id="sCuenta" aria-live="polite"></span>
         </div>
-        <div class="tscroll"><table class="tbl stack"><thead><tr><th>Foto</th><th>Servicio</th><th>Categoría</th><th class="num">Minutos</th><th class="num">Precio (o desde) $</th><th class="num">Hasta $</th><th>Lo hace</th><th>Horario</th><th>"Desde"</th><th>Visible</th></tr></thead><tbody id="sBody"></tbody></table></div>
+        <div class="tscroll"><table class="tbl stack"><thead><tr><th>Foto</th><th>Servicio</th><th>Categoría</th><th class="num">Minutos</th><th class="num">Precio (o desde) $</th><th class="num">Hasta $</th><th>Lo hace</th><th>Horario</th><th>Ocupa a la profesional</th><th>"Desde"</th><th>Visible</th></tr></thead><tbody id="sBody"></tbody></table></div>
         <datalist id="catList"></datalist>
         <div class="row" style="justify-content:flex-start"><button class="ghost" id="sAdd">+ Agregar servicio</button><button class="btn" id="sSave">Guardar precios</button></div>
         <div class="ok-msg" id="sOk"></div>
@@ -982,7 +983,14 @@ async function call(action, data = {}, post = false) {
   return j;
 }
 // La duración no bloquea: solo se bloquea la misma hora de inicio para la misma profesional
-const libre = (res, fecha, a, b, pro) => !res.some(r => r.fecha === fecha && (!r.profesional || r.profesional === pro) && toMin(r.ini) === a);
+/* Tiempo de trabajo: cuánto rato una hora deja ocupada a la profesional (ej. empapelar un balayage = 2 h).
+   El resto de la duración (el color actuando) no bloquea: se puede atender a otra clienta. */
+const OCUPA_BASE = {balayage: 120, balayage_xl: 150, babylights: 120, micromechas: 120, mechas: 90, fantasia: 90, base_dama: 60, alisado: 60};
+const ocupaS = s => s.oc != null && s.oc !== '' ? Math.max(30, +s.oc) : (OCUPA_BASE[s.id] || 30);
+const ocupaDe = (ids, dur) => { const t = ids.reduce((x, id) => x + (byId()[id] ? ocupaS(byId()[id]) : 30), 0); return Math.max(30, Math.min(t || 30, dur || t || 30)); };
+const ocR = r => +r.ocupa || ocupaDe(String(r.ids || '').split(',').filter(Boolean), toMin(r.fin) - toMin(r.ini));
+// ¿La profesional está libre para trabajar entre a y b?
+const libre = (res, fecha, a, b, pro) => !res.some(r => r.fecha === fecha && (!r.profesional || r.profesional === pro) && a < toMin(r.ini) + ocR(r) && toMin(r.ini) < b);
 // Profesionales que hacen todos los servicios elegidos
 const permitidas = ids => PROS.filter(p => ids.every(id => { const s = SERV.find(x => x.id === id); return !s || !(s.pros || []).length || s.pros.includes(p); }));
 function demoCrear(d, origen) {
@@ -991,9 +999,10 @@ function demoCrear(d, origen) {
   const forzar = origen === 'salón' && d.forzar, perm = permitidas(String(d.ids || '').split(',').filter(String));
   if (!perm.length) throw new Error('Ninguna profesional hace todos esos servicios juntos. Agéndalos por separado.');
   if (d.profesional && !perm.includes(d.profesional)) throw new Error(d.profesional + ' no realiza ese servicio.');
-  const pro = d.profesional || perm.find(p => libre(act, d.fecha, a, b, p) && !(db.bl || []).some(l => l.fecha === d.fecha && (l.pro === p || !l.pro) && (!l.turno || (l.turno === 'mañana' ? a < 900 : a >= 900)))) || (forzar ? perm[0] : '');
+  const bo = a + ocupaDe(String(d.ids || '').split(',').filter(String), b - a);
+  const pro = d.profesional || perm.find(p => libre(act, d.fecha, a, bo, p) && !(db.bl || []).some(l => l.fecha === d.fecha && (l.pro === p || !l.pro) && (!l.turno || (l.turno === 'mañana' ? a < 900 : a >= 900)))) || (forzar ? perm[0] : '');
   if (!forzar && (db.bl || []).some(l => l.fecha === d.fecha && (l.pro === pro || !l.pro) && (!l.turno || (l.turno === 'mañana' ? a < 900 : a >= 900)))) throw new Error(pro + ' no atiende a esa hora ese día. Elige otro día u otra profesional.');
-  if (!forzar && (!pro || !libre(act, d.fecha, a, b, pro) || db.b.includes(d.fecha))) throw new Error('Esa hora ya está tomada. Elige otra.');
+  if (!forzar && (!pro || !libre(act, d.fecha, a, bo, pro) || db.b.includes(d.fecha))) throw new Error('Esa hora ya está tomada. Elige otra.');
   const ids = String(d.ids || '').split(',').filter(String), sv = Object.fromEntries(db.s.map(s => [s.id, s]));
   const r = {id: code(), creada: ymd(new Date()), fecha:d.fecha, ini:d.ini, fin:d.fin, servicios:d.servicios, ids:d.ids, minutos:String(b-a), nombre:d.nombre,
     telefono: normTel(d.telefono), email:d.email || '', nota:d.nota || '', para: d.para || '', estado:'confirmada', codigo: d.codigo || '', precio: String(ids.reduce((t,i) => t + (+(sv[i]||{}).precio || 0), 0) - (d.codigo ? (calcCodigo(d.codigo, d.fecha, ids) || {}).dcto || 0 : 0)),
@@ -1023,7 +1032,7 @@ function demo(action, d) {
   const db = load(), act = db.r.filter(r => ACT.includes(r.estado)), find = () => db.r.find(r => r.id === d.id);
   switch (action) {
     case 'config': return {ok:true, promos: (db.pm || []).filter(promoVigente), servicios: db.s.filter(s => s.activo !== false), transferencia: db.k.transferencia, profesionales: demoPros(db).filter(p => p.activa).map(p => p.n)};
-    case 'ocupado': return {ok:true, reservas: act.filter(r => r.fecha >= d.desde && r.fecha <= d.hasta).map(r => ({fecha:r.fecha,ini:r.ini,fin:r.fin,profesional:r.profesional})), bloqueos: db.b, libres: (db.bl || []).map(l => ({fecha: l.fecha, pro: l.pro, turno: l.turno || ''}))};
+    case 'ocupado': return {ok:true, reservas: act.filter(r => r.fecha >= d.desde && r.fecha <= d.hasta).map(r => ({fecha:r.fecha,ini:r.ini,fin:r.fin,profesional:r.profesional,ocupa:ocR(r)})), bloqueos: db.b, libres: (db.bl || []).map(l => ({fecha: l.fecha, pro: l.pro, turno: l.turno || ''}))};
     case 'espera': { if (normTel(d.telefono).length !== 9 || !d.nombre) throw new Error('Faltan nombre o teléfono (9 dígitos)');
       const e1 = {id: 'E' + code().slice(0,5), creado: ahoraTxt(), fecha: d.fecha, nombre: d.nombre, telefono: normTel(d.telefono), servicios: d.servicios, profesional: d.profesional || '', estado: 'esperando'};
       (db.e ||= []).push(e1); demoAviso(db, 'espera', e1.profesional, e1.nombre + ' quedó en lista de espera para el ' + fLarga(e1.fecha) + ' · ' + e1.servicios, e1.id); save(); return {ok:true, id: e1.id}; }
@@ -1109,6 +1118,7 @@ const dias = () => { const out = [], d = new Date(); d.setHours(0,0,0,0); for (l
 /* Hasta qué hora se agenda cada servicio (minutos antes del cierre). 0 = solo al abrir (10:00 / 16:00) */
 const ULTIMA_BASE = {balayage: 0, balayage_xl: 0, babylights: 0, micromechas: 0, alisado: 150};
 const ultS = s => s.ult != null && s.ult !== '' ? +s.ult : (ULTIMA_BASE[s.id] ?? 30);
+const OC_OPC = [[30, '30 min'], [60, '1 h'], [90, '1 h 30'], [120, '2 h'], [150, '2 h 30'], [180, '3 h'], [240, '4 h']];
 const ULT_OPC = [[30, 'Hasta 13:30 / 19:30'], [60, 'Hasta 13:00 / 19:00'], [90, 'Hasta 12:30 / 18:30'], [120, 'Hasta 12:00 / 18:00'], [150, 'Hasta 11:30 / 17:30'], [180, 'Hasta 11:00 / 17:00'], [0, 'Solo 10:00 y 16:00']];
 const limiteDe = ids => { const sv = ids.map(id => SERV.find(x => x.id === id)).filter(Boolean); return sv.some(s => ultS(s) === 0) ? 0 : Math.max(PASO, ...sv.map(ultS)); };
 const fueraDia = (ocup, fecha) => (ocup.libres || []).filter(l => l.fecha === fecha && l.pro && !l.turno).map(l => l.pro);   // día completo libre
@@ -1117,9 +1127,9 @@ const fueraEn = (ocup, fecha, p, m) => (ocup.libres || []).some(l => l.fecha ===
 function horasDe(fecha, t, ocup, web = true, cands = st.pro ? [st.pro] : permitidas([...st.sel]), ids = [...st.sel]) {
   const d = parseYmd(fecha), bl = HORARIO[d.getDay()]; if (!bl || ocup.bloqueos.includes(fecha)) return [];
   const fuera = fueraDia(ocup, fecha); cands = cands.filter(p => !fuera.includes(p)); if (!cands.length) return [];
-  const now = new Date(), hoy = ymd(now) === fecha, ya = now.getHours()*60 + now.getMinutes() + (web ? ANTICIPACION_MIN : 0), out = [], lim = limiteDe(ids);
+  const now = new Date(), hoy = ymd(now) === fecha, ya = now.getHours()*60 + now.getMinutes() + (web ? ANTICIPACION_MIN : 0), out = [], lim = limiteDe(ids), ocN = ocupaDe(ids, t);
   // todo lo elegido debe terminar antes del cierre del bloque; si dura más que el bloque, solo al abrir
-  for (const [a,b] of bl) for (let m = a, fin = lim === 0 ? 0 : Math.max(lim, Math.min(t, b - a)); lim === 0 ? m === a : m + fin <= b; m += PASO) { if (hoy && m < ya) continue; if (cands.some(p => !fueraEn(ocup, fecha, p, m) && libre(ocup.reservas, fecha, m, m+t, p))) out.push(m); }
+  for (const [a,b] of bl) for (let m = a, fin = lim === 0 ? 0 : Math.max(lim, Math.min(t, b - a)); lim === 0 ? m === a : m + fin <= b; m += PASO) { if (hoy && m < ya) continue; if (cands.some(p => !fueraEn(ocup, fecha, p, m) && libre(ocup.reservas, fecha, m, m + ocN, p))) out.push(m); }
   return out;
 }
 // Hombre: servicios con "varón/hombre" en el nombre + algunos que también hacen a hombres
@@ -1157,7 +1167,7 @@ function renderDays() {
   $('#days').querySelector('[aria-pressed=true]')?.scrollIntoView({inline:'center',block:'nearest'});
 }
 // Otra profesional que puede atender a esa hora (cuando la elegida está ocupada)
-const otraLibre = (fecha, m, ocup, pro, ids) => permitidas(ids).find(p => p !== pro && !fueraEn(ocup, fecha, p, m) && libre(ocup.reservas, fecha, m, m, p));
+const otraLibre = (fecha, m, ocup, pro, ids) => permitidas(ids).find(p => p !== pro && !fueraEn(ocup, fecha, p, m) && libre(ocup.reservas, fecha, m, m + ocupaDe(ids, total()), p));
 const esperaHTML = () => st.reag ? '' : `<details class="espera" id="espBox"><summary>¿Ninguna hora te sirve este día? Anótate en la lista de espera</summary>
   <p class="mini">Si alguien cancela el ${esc(fLarga(st.fecha))}, el salón te escribe por WhatsApp.</p>
   <div class="espf"><input id="espNom" placeholder="Tu nombre" autocomplete="name" value="${esc(store.get('sdb_nom') || '')}"><input id="espTel" type="tel" inputmode="tel" placeholder="+56 9 1234 5678" autocomplete="tel" value="${esc(store.get('sdb_tel') || '')}">
@@ -1595,6 +1605,7 @@ function renderAj() {
     <td class="num" data-l="Hasta $"><input data-k="max" type="number" min="0" step="500" value="${esc(+s.max || 0)}" style="max-width:140px" aria-label="Precio máximo"></td>
     <td data-l="Lo hace">${PROS.map(p => `<label style="display:flex;gap:6px;align-items:center;white-space:nowrap;font-size:13px"><input data-pro="${esc(p)}" type="checkbox" ${!(s.pros||[]).length || s.pros.includes(p) ? 'checked' : ''} style="width:20px;height:20px;min-height:0">${esc(corto(p))}</label>`).join('')}</td>
     <td data-l="Se puede agendar"><select data-k="ult" aria-label="Hasta qué hora se agenda">${ULT_OPC.map(([v,l]) => `<option value="${v}" ${ultS(s) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
+    <td data-l="Ocupa a la profesional"><select data-k="oc" aria-label="Tiempo que ocupa a la profesional">${OC_OPC.map(([v,l]) => `<option value="${v}" ${ocupaS(s) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
     <td data-l="Mostrar desde"><input data-k="desde" type="checkbox" ${s.desde ? 'checked' : ''} style="width:22px;height:22px;min-height:0" aria-label="Mostrar desde"></td><td data-l="Visible"><input data-k="activo" type="checkbox" ${s.activo !== false ? 'checked' : ''} style="width:22px;height:22px;min-height:0" aria-label="Visible"></td></tr>`).join('');
   filtrarAj();
 }
@@ -1620,7 +1631,7 @@ function filtrarAj() {
 function leerTabla() {
   return $$('#sBody tr').map(tr => { const s = SERV[+tr.dataset.i], v = k => tr.querySelector(`[data-k=${k}]`);
     return {...s, n: v('n').value.trim(), c: v('c').value.trim() || s.c || 'Otros', min: Math.max(15, +v('min').value || s.min || 30), precio: Math.max(0, +v('precio').value || 0), max: Math.max(0, +v('max').value || 0), desde: v('desde').checked, activo: v('activo').checked,
-      ult: +v('ult').value, pros: [...tr.querySelectorAll('[data-pro]')].filter(x => x.checked).map(x => x.dataset.pro)}; });
+      ult: +v('ult').value, oc: +v('oc').value, pros: [...tr.querySelectorAll('[data-pro]')].filter(x => x.checked).map(x => x.dataset.pro)}; });
 }
 async function guardarServ() {
   const rows = leerTabla().filter(s => s.n || !s.nuevo);
